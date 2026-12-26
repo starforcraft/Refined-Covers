@@ -16,6 +16,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -89,7 +91,24 @@ public abstract class AbstractCableLikeBlockEntityMixin<T extends AbstractNetwor
     // Must run first, as loading the connections also updates the model
     @Inject(method = "loadAdditional", at = @At("HEAD"))
     private void refinedcovers$loadCovers(final ValueInput input, final CallbackInfo ci) {
+        final Covers oldCovers = this.refinedcovers$covers;
         this.refinedcovers$covers = input.read(Covers.TAG, Covers.CODEC).orElse(Covers.EMPTY);
+        if (this.level instanceof ServerLevel serverLevel) {
+            CoverManager.onLoadedIntoLevel(
+                serverLevel,
+                (AbstractCableLikeBlockEntity<?>) (Object) this,
+                oldCovers,
+                this.mainNetworkNode.getNetwork() != null
+            );
+        }
+    }
+
+    @Override
+    public void setLevel(final Level level) {
+        super.setLevel(level);
+        if (level instanceof ServerLevel serverLevel) {
+            CoverManager.onAddedToLevel(serverLevel, (AbstractCableLikeBlockEntity<?>) (Object) this);
+        }
     }
 
     @Inject(method = "getUpdateTag", at = @At("RETURN"))

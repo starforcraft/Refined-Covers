@@ -90,6 +90,10 @@ public final class Covers {
         return (this.layout & ALL_SOLID_BITS) != 0;
     }
 
+    public boolean hasSameBlockedSides(final Covers other) {
+        return (this.layout & ALL_SOLID_BITS) == (other.layout & ALL_SOLID_BITS);
+    }
+
     /**
      * @return a number that is the same for all covers that have the same cover types on the same sides
      */

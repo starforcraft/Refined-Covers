@@ -5,12 +5,15 @@ import com.ultramega.refinedcovers.common.registry.Tags;
 
 import com.refinedmods.refinedstorage.common.Platform;
 import com.refinedmods.refinedstorage.common.api.RefinedStorageApi;
+import com.refinedmods.refinedstorage.common.networking.CableConnections;
 import com.refinedmods.refinedstorage.common.support.AbstractCableLikeBlockEntity;
 import com.refinedmods.refinedstorage.common.support.AbstractDirectionalBlock;
 import com.refinedmods.refinedstorage.common.util.PlatformUtil;
+import com.refinedmods.refinedstorage.common.util.ServerListener;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
@@ -18,7 +21,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -84,6 +89,74 @@ public final class CoverManager {
 
     private static boolean hasNetworkNode(final Level level, final BlockPos pos, final Direction side) {
         return Platform.INSTANCE.getContainerProvider(level, pos.relative(side), side.getOpposite()) != null;
+    }
+
+    /**
+     * Commands and other mods place a block first, and only load its data afterward. By then, the neighbors have
+     * already connected to it. The connections are refreshed once the queue runs, as only then all blocks are placed
+     * and have joined their network.
+     */
+    public static void onLoadedIntoLevel(final ServerLevel level,
+                                         final AbstractCableLikeBlockEntity<?> blockEntity,
+                                         final Covers oldCovers,
+                                         final boolean inNetwork) {
+        ServerListener.queue(_ -> {
+            if (blockEntity.isRemoved()) {
+                return;
+            }
+            final Covers covers = getCovers(blockEntity);
+            if (inNetwork && !covers.hasSameBlockedSides(oldCovers)) {
+                blockEntity.getContainerProvider().update(level);
+            }
+            refreshConnections(level, blockEntity);
+            refreshNeighbors(level, blockEntity.getBlockPos(), oldCovers, covers);
+        });
+    }
+
+    /**
+     * The covers were already there when the block entity was added, so its own connections are up to date.
+     */
+    public static void onAddedToLevel(final ServerLevel level, final AbstractCableLikeBlockEntity<?> blockEntity) {
+        final Covers covers = getCovers(blockEntity);
+        if (covers.isAnyBlocked()) {
+            ServerListener.queue(_ -> {
+                if (!blockEntity.isRemoved()) {
+                    refreshNeighbors(level, blockEntity.getBlockPos(), Covers.EMPTY, covers);
+                }
+            });
+        }
+    }
+
+    private static void refreshNeighbors(final ServerLevel level,
+                                         final BlockPos pos,
+                                         final Covers oldCovers,
+                                         final Covers covers) {
+        for (final Direction side : SIDES) {
+            final boolean blocked = covers.isBlocked(side);
+            if ((blocked || oldCovers.isBlocked(side))
+                && getLoadedBlockEntity(level, pos.relative(side)) instanceof AbstractCableLikeBlockEntity<?> neighbor
+                && neighbor.getConnections().isConnected(side.getOpposite()) == blocked) {
+                refreshConnections(level, neighbor);
+            }
+        }
+    }
+
+    // Never wait for a chunk that is still loading
+    @Nullable
+    private static BlockEntity getLoadedBlockEntity(final ServerLevel level, final BlockPos pos) {
+        final LevelChunk chunk = level.getChunkSource().getChunkNow(
+            SectionPos.blockToSectionCoord(pos.getX()),
+            SectionPos.blockToSectionCoord(pos.getZ())
+        );
+        return chunk == null ? null : chunk.getBlockEntity(pos);
+    }
+
+    private static void refreshConnections(final ServerLevel level, final AbstractCableLikeBlockEntity<?> blockEntity) {
+        final CableConnections oldConnections = blockEntity.getConnections();
+        blockEntity.updateConnections();
+        if (!blockEntity.getConnections().equals(oldConnections)) {
+            PlatformUtil.sendBlockUpdateToClient(level, blockEntity.getBlockPos());
+        }
     }
 
     @Nullable

@@ -30,6 +30,7 @@ public final class RegisterTests {
         CoverPlacementTest.class,
         CoverNetworkTest.class,
         CoverStorageTest.class,
+        CoverPastingTest.class,
         CoverRemovalTest.class,
         CoverShapeTest.class,
         CoverAppearanceTest.class,
