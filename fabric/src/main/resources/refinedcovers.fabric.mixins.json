@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.ultramega.refinedcovers.fabric.mixin",
+  "mixins": [
+    "CableLikeBlockAppearanceMixin"
+  ],
+  "client": [
+    "CableBlockStateModelMixin",
+    "CableLikeBlockEntityRenderDataMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

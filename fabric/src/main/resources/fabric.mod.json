@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "refinedcovers",
+  "version": "${version}",
+  "name": "Refined Covers",
+  "description": "Adds covers to Refined Storage",
+  "authors": ["Ultramega"],
+  "contact": {
+    "sources": "https://github.com/starforcraft/Refined-Covers",
+    "issues": "https://github.com/starforcraft/Refined-Covers/issues"
+  },
+  "icon": "logo.png",
+  "license": "LGPL-3.0",
+  "environment": "*",
+  "entrypoints": {
+    "client": [
+      "com.ultramega.refinedcovers.fabric.RefinedCoversFabricClient"
+    ],
+    "jei_mod_plugin": [
+      "com.ultramega.refinedcovers.common.compat.jei.RefinedCoversJeiPlugin"
+    ],
+    "refinedstorage_plugin": [
+      "com.ultramega.refinedcovers.fabric.RefinedCoversFabric"
+    ]
+  },
+  "mixins": ["refinedcovers.mixins.json", "refinedcovers.fabric.mixins.json"],
+  "depends": {
+    "fabricloader": "*",
+    "fabric-api": "*",
+    "minecraft": "26.1.2",
+    "refinedstorage": ">=3.5.0",
+    "java": ">=25"
+  },
+  "suggests": {
+    "jei": "*"
+  },
+  "custom": {
+    "modmenu": {
+      "parent": "refinedstorage"
+    }
+  }
+}

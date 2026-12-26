@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "refinedstorage:block/cable/part_border"
+  },
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "translation": [-3.1, 1.55, 0],
+      "scale": [0.625, 0.625, 0.625]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "model": {
+    "type": "refinedcovers:cover",
+    "base": "refinedcovers:item/cover_base",
+    "cover_type": "hollow"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "item.refinedcovers.cover": "Cover",
+  "item.refinedcovers.cover.help": "Place on the side of a cable to cover it. Nothing can connect through it. Use a wrench on the cover to take it off.",
+  "item.refinedcovers.hollow_cover": "Hollow Cover",
+  "item.refinedcovers.hollow_cover.help": "Place on the side of a cable to cover it. Cables can still connect through the hole. Use a wrench on the cover to take it off."
+}
