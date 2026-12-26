@@ -6,9 +6,11 @@ import com.ultramega.refinedcovers.common.cover.CoverType;
 import com.ultramega.refinedcovers.common.cover.Covers;
 
 import com.refinedmods.refinedstorage.common.support.AbstractCableLikeBlockEntity;
+import com.refinedmods.refinedstorage.common.support.direction.DefaultDirectionType;
 
 import java.util.Map;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -31,6 +33,7 @@ import static com.ultramega.refinedcovers.common.GameTestUtil.getBlockEntity;
 import static com.ultramega.refinedcovers.common.GameTestUtil.getCovers;
 import static com.ultramega.refinedcovers.common.GameTestUtil.middle;
 import static com.ultramega.refinedcovers.common.GameTestUtil.setCover;
+import static com.ultramega.refinedcovers.common.GameTestUtil.setDevices;
 import static com.ultramega.refinedcovers.common.GameTestUtil.sneak;
 import static com.ultramega.refinedcovers.common.GameTestUtil.use;
 import static com.ultramega.refinedcovers.common.GameTestUtil.whenReady;
@@ -46,11 +49,22 @@ public final class CoverStorageTest {
         setCover(helper, CENTER, Direction.WEST, HOLLOW);
         final HolderLookup.Provider registries = helper.getLevel().registryAccess();
         final CompoundTag tag = getBlockEntity(helper, CENTER).saveWithFullMetadata(registries);
-        helper.assertValueEqual(load(helper, tag), getCovers(helper, CENTER), "Loaded covers");
-        helper.assertValueEqual(load(helper, tag).toMap(), Map.of(
+        helper.assertValueEqual(load(helper, CENTER, tag), getCovers(helper, CENTER), "Loaded covers");
+        helper.assertValueEqual(load(helper, CENTER, tag).toMap(), Map.of(
             Direction.UP, SOLID,
             Direction.WEST, HOLLOW
         ), "Loaded covers");
+        helper.succeed();
+    }
+
+    @MinecraftIntegrationTest
+    public static void shouldSaveAndLoadOnEveryDevice(final GameTestHelper helper) {
+        final HolderLookup.Provider registries = helper.getLevel().registryAccess();
+        setDevices(helper).forEach((pos, state) -> {
+            setCover(helper, pos, state.getValue(DefaultDirectionType.FACE_CLICKED.getProperty()), HOLLOW);
+            final CompoundTag tag = getBlockEntity(helper, pos).saveWithFullMetadata(registries);
+            helper.assertValueEqual(load(helper, pos, tag), getCovers(helper, pos), "Loaded covers of " + state);
+        });
         helper.succeed();
     }
 
@@ -62,7 +76,7 @@ public final class CoverStorageTest {
         final CompoundTag tag = getBlockEntity(helper, CENTER).saveWithFullMetadata(helper.getLevel().registryAccess());
         // This is what happens if a mod gets removed
         tag.getCompoundOrEmpty(Covers.TAG).getCompoundOrEmpty("up").putString("block", "missing:block");
-        helper.assertValueEqual(load(helper, tag).toMap(), Map.of(Direction.WEST, HOLLOW), "Loaded covers");
+        helper.assertValueEqual(load(helper, CENTER, tag).toMap(), Map.of(Direction.WEST, HOLLOW), "Loaded covers");
         helper.succeed();
     }
 
@@ -115,10 +129,10 @@ public final class CoverStorageTest {
         helper.succeed();
     }
 
-    private static Covers load(final GameTestHelper helper, final CompoundTag tag) {
+    private static Covers load(final GameTestHelper helper, final BlockPos pos, final CompoundTag tag) {
         final BlockEntity blockEntity = BlockEntity.loadStatic(
-            helper.absolutePos(CENTER),
-            helper.getBlockState(CENTER),
+            helper.absolutePos(pos),
+            helper.getBlockState(pos),
             tag,
             helper.getLevel().registryAccess()
         );

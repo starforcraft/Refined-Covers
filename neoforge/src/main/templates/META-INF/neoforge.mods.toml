@@ -18,6 +18,10 @@ config = "refinedcovers.mixins.json"
 [[mixins]]
 config = "refinedcovers.neoforge.mixins.json"
 
+[[mixins]]
+config = "refinedcovers.cabletiers.mixins.json"
+requiredMods = ["cabletiers"]
+
 [[dependencies.refinedcovers]]
     modId = "minecraft"
     type = "required"

@@ -7,6 +7,7 @@ import com.refinedmods.refinedstorage.common.support.direction.DefaultDirectionT
 
 import java.util.Map;
 
+import com.ultramega.cabletiers.common.CableTiers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -57,12 +58,17 @@ public final class CoverShapeTest {
 
     @MinecraftIntegrationTest
     public static void holeShouldFitFrontOfDevice(final GameTestHelper helper) {
+        final var cableTiers = com.ultramega.cabletiers.common.registry.Blocks.INSTANCE;
         final Map<Block, Integer> borders = Map.of(
             Blocks.INSTANCE.getImporter().getDefault(), 3,
             Blocks.INSTANCE.getExporter().getDefault(), 6,
             Blocks.INSTANCE.getExternalStorage().getDefault(), 3,
             Blocks.INSTANCE.getConstructor().getDefault(), 2,
-            Blocks.INSTANCE.getDestructor().getDefault(), 2
+            Blocks.INSTANCE.getDestructor().getDefault(), 2,
+            cableTiers.getTieredImporters(CableTiers.ELITE).getDefault(), 3,
+            cableTiers.getTieredExporters(CableTiers.ULTRA).getDefault(), 6,
+            cableTiers.getTieredConstructors(CableTiers.MEGA).getDefault(), 2,
+            cableTiers.getTieredDestructors(CableTiers.CREATIVE).getDefault(), 2
         );
         setDevices(helper).forEach((pos, state) -> {
             final Direction facing = state.getValue(DefaultDirectionType.FACE_CLICKED.getProperty());

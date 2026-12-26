@@ -23,9 +23,9 @@
       "com.ultramega.refinedcovers.fabric.RefinedCoversFabric"
     ]
   },
-  "mixins": ["refinedcovers.mixins.json", "refinedcovers.fabric.mixins.json"],
+  "mixins": ["refinedcovers.mixins.json", "refinedcovers.fabric.mixins.json", "refinedcovers.cabletiers.mixins.json"],
   "depends": {
-    "fabricloader": "*",
+    "fabricloader": ">=0.19.4",
     "fabric-api": "*",
     "minecraft": "26.1.2",
     "refinedstorage": ">=3.5.0",

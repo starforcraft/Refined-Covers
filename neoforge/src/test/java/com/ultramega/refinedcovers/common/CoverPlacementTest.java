@@ -50,8 +50,8 @@ public final class CoverPlacementTest {
             helper.assertValueEqual(block.defaultBlockState().is(Tags.COVERABLE), expected, block + " is coverable");
             supported += expected ? 1 : 0;
         }
-        // 6 types of blocks in 16 colors
-        helper.assertValueEqual(supported, 6 * 16, "Amount of coverable blocks");
+        // 6 types of blocks of Refined Storage, and 4 types in 4 tiers of Cable Tiers, all of them in 16 colors
+        helper.assertValueEqual(supported, (6 + 4 * 4) * 16, "Amount of coverable blocks");
         helper.succeed();
     }
 

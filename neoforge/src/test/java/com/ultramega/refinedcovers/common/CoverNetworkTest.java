@@ -2,9 +2,12 @@ package com.ultramega.refinedcovers.common;
 
 import com.refinedmods.refinedstorage.common.content.Blocks;
 
+import java.util.List;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Block;
 
 import static com.ultramega.refinedcovers.common.GameTestUtil.CENTER;
 import static com.ultramega.refinedcovers.common.GameTestUtil.HOLLOW;
@@ -154,11 +157,21 @@ public final class CoverNetworkTest {
 
     @MinecraftIntegrationTest
     public static void devicesShouldNotConnectThroughSolidCover(final GameTestHelper helper) {
-        final Direction[] sides = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.DOWN};
-        for (int i = 0; i < sides.length; ++i) {
-            final BlockPos pos = CENTER.relative(sides[i]);
-            helper.setBlock(pos, facing(GameTestUtil.devices().get(i), sides[i]));
-            setCover(helper, pos, sides[i].getOpposite(), SOLID);
+        assertNotConnectedThroughSolidCover(helper, GameTestUtil.refinedStorageDevices());
+    }
+
+    @MinecraftIntegrationTest
+    public static void cableTiersDevicesShouldNotConnectThroughSolidCover(final GameTestHelper helper) {
+        assertNotConnectedThroughSolidCover(helper, GameTestUtil.cableTiersDevices());
+    }
+
+    private static void assertNotConnectedThroughSolidCover(final GameTestHelper helper, final List<Block> devices) {
+        final List<Direction> sides = List.of(Direction.values()).subList(0, devices.size());
+        for (int i = 0; i < sides.size(); ++i) {
+            final Direction side = sides.get(i);
+            final BlockPos pos = CENTER.relative(side);
+            helper.setBlock(pos, facing(devices.get(i), side));
+            setCover(helper, pos, side.getOpposite(), SOLID);
         }
         helper.setBlock(CENTER, cable());
         helper.startSequence()

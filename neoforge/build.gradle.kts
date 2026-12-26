@@ -18,6 +18,13 @@ repositories {
             includeGroup("net.mezzdev.config")
         }
     }
+    maven {
+        name = "Modrinth"
+        url = uri("https://api.modrinth.com/maven")
+        content {
+            includeGroup("maven.modrinth")
+        }
+    }
 }
 
 val modVersion = project.property("modVersion") as String
@@ -37,6 +44,7 @@ base {
 val minecraftVersion = project.property("minecraftVersion") as String
 val refinedstorageVersion = project.property("refinedstorageVersion") as String
 val jeiVersion = project.property("jeiVersion") as String
+val cabletiersVersion = project.property("cabletiersVersion") as String
 
 val commonJava = configurations.named("commonJava")
 val commonResources = configurations.named("commonResources")
@@ -53,4 +61,6 @@ dependencies {
     runtimeOnly("mezz.jei:jei-${minecraftVersion}-neoforge:${jeiVersion}")
     compileOnlyApi("mezz.jei:jei-${minecraftVersion}-common-api:${jeiVersion}")
     compileOnlyApi("mezz.jei:jei-${minecraftVersion}-neoforge-api:${jeiVersion}")
+
+    implementation("maven.modrinth:cable-tiers:${cabletiersVersion}-neoforge")
 }

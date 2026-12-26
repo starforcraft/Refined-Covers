@@ -95,6 +95,70 @@
     "refinedstorage:brown_destructor",
     "refinedstorage:green_destructor",
     "refinedstorage:red_destructor",
-    "refinedstorage:black_destructor"
+    "refinedstorage:black_destructor",
+    {
+      "id": "#cabletiers:elite_importers",
+      "required": false
+    },
+    {
+      "id": "#cabletiers:elite_exporters",
+      "required": false
+    },
+    {
+      "id": "#cabletiers:elite_constructors",
+      "required": false
+    },
+    {
+      "id": "#cabletiers:elite_destructors",
+      "required": false
+    },
+    {
+      "id": "#cabletiers:ultra_importers",
+      "required": false
+    },
+    {
+      "id": "#cabletiers:ultra_exporters",
+      "required": false
+    },
+    {
+      "id": "#cabletiers:ultra_constructors",
+      "required": false
+    },
+    {
+      "id": "#cabletiers:ultra_destructors",
+      "required": false
+    },
+    {
+      "id": "#cabletiers:mega_importers",
+      "required": false
+    },
+    {
+      "id": "#cabletiers:mega_exporters",
+      "required": false
+    },
+    {
+      "id": "#cabletiers:mega_constructors",
+      "required": false
+    },
+    {
+      "id": "#cabletiers:mega_destructors",
+      "required": false
+    },
+    {
+      "id": "#cabletiers:creative_importers",
+      "required": false
+    },
+    {
+      "id": "#cabletiers:creative_exporters",
+      "required": false
+    },
+    {
+      "id": "#cabletiers:creative_constructors",
+      "required": false
+    },
+    {
+      "id": "#cabletiers:creative_destructors",
+      "required": false
+    }
   ]
 }

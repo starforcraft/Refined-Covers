@@ -19,6 +19,13 @@ repositories {
         }
     }
     maven {
+        name = "Modrinth"
+        url = uri("https://api.modrinth.com/maven")
+        content {
+            includeGroup("maven.modrinth")
+        }
+    }
+    maven {
         name = "Cloth Config"
         url = uri("https://maven.shedaniel.me/")
     }
@@ -43,6 +50,7 @@ base {
 val minecraftVersion = project.property("minecraftVersion") as String
 val refinedstorageVersion = project.property("refinedstorageVersion") as String
 val jeiVersion = project.property("jeiVersion") as String
+val cabletiersVersion = project.property("cabletiersVersion") as String
 
 val commonJava = configurations.named("commonJava")
 val commonResources = configurations.named("commonResources")
@@ -58,4 +66,6 @@ dependencies {
     compileOnlyApi("mezz.jei:jei-${minecraftVersion}-common-api:${jeiVersion}")
     compileOnlyApi("mezz.jei:jei-${minecraftVersion}-common:${jeiVersion}")
     compileOnlyApi("mezz.jei:jei-${minecraftVersion}-fabric-api:${jeiVersion}")
+
+    implementation("maven.modrinth:cable-tiers:${cabletiersVersion}-fabric")
 }

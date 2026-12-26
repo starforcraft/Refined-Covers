@@ -37,7 +37,7 @@ publishMods {
         modLoaders.add("fabric")
         displayName = file.map { it.asFile.name }
         requires("refined-storage", "fabric-api")
-        optional("athena")
+        optional("athena", "cable-tiers")
     }
 
     curseforge("curseforgeNeoforge") {
@@ -46,7 +46,7 @@ publishMods {
         modLoaders.add("neoforge")
         displayName = file.map { it.asFile.name }
         requires("refined-storage")
-        optional("athena")
+        optional("athena", "cable-tiers")
     }
 
     modrinth("modrinthFabric") {
@@ -54,7 +54,7 @@ publishMods {
         file(project(":fabric"))
         modLoaders.add("fabric")
         requires("refined-storage", "fabric-api")
-        optional("athena-ctm")
+        optional("athena-ctm", "cable-tiers")
     }
 
     modrinth("modrinthNeoforge") {
@@ -62,7 +62,7 @@ publishMods {
         file(project(":neoforge"))
         modLoaders.add("neoforge")
         requires("refined-storage")
-        optional("athena-ctm")
+        optional("athena-ctm", "cable-tiers")
     }
 }
 

@@ -17,8 +17,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import com.mojang.authlib.GameProfile;
+import com.ultramega.cabletiers.common.CableTiers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -61,12 +63,26 @@ final class GameTestUtil {
     }
 
     static List<Block> devices() {
+        return Stream.concat(refinedStorageDevices().stream(), cableTiersDevices().stream()).toList();
+    }
+
+    static List<Block> refinedStorageDevices() {
         return List.of(
             Blocks.INSTANCE.getImporter().getDefault(),
             Blocks.INSTANCE.getExporter().getDefault(),
             Blocks.INSTANCE.getExternalStorage().getDefault(),
             Blocks.INSTANCE.getConstructor().getDefault(),
             Blocks.INSTANCE.getDestructor().getDefault()
+        );
+    }
+
+    static List<Block> cableTiersDevices() {
+        final var blocks = com.ultramega.cabletiers.common.registry.Blocks.INSTANCE;
+        return List.of(
+            blocks.getTieredImporters(CableTiers.ELITE).getDefault(),
+            blocks.getTieredExporters(CableTiers.ULTRA).getDefault(),
+            blocks.getTieredConstructors(CableTiers.MEGA).getDefault(),
+            blocks.getTieredDestructors(CableTiers.CREATIVE).getDefault()
         );
     }
 
@@ -108,10 +124,11 @@ final class GameTestUtil {
      */
     static Map<BlockPos, BlockState> setDevices(final GameTestHelper helper) {
         final Map<BlockPos, BlockState> devices = new HashMap<>();
-        for (int i = 0; i < devices().size(); ++i) {
+        for (final Block device : devices()) {
             for (final Direction facing : Direction.values()) {
-                final BlockPos pos = new BlockPos(i * 2, 1 + facing.ordinal() / 3 * 3, facing.ordinal() % 3 * 3);
-                final BlockState state = facing(devices().get(i), facing);
+                final int i = devices.size();
+                final BlockPos pos = new BlockPos(i % 5 * 2, 1 + i / 25 * 2, i / 5 % 5 * 2);
+                final BlockState state = facing(device, facing);
                 helper.setBlock(pos, state);
                 devices.put(pos, state);
             }

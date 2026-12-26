@@ -1,0 +1,8 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.ultramega.refinedcovers.neoforge.mixin.cabletiers",
+  "client": [
+    "CableTiersBlockEntityModelDataMixin"
+  ]
+}
