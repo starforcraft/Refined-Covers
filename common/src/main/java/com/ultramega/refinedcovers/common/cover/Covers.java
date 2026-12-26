@@ -6,6 +6,8 @@ import java.util.Map;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import org.jspecify.annotations.Nullable;
 
 import static com.ultramega.refinedcovers.common.RefinedCovers.MOD_ID;
@@ -106,6 +108,20 @@ public final class Covers {
         newCovers[side.ordinal()] = cover;
         final Covers result = new Covers(newCovers);
         return result.isEmpty() ? EMPTY : result;
+    }
+
+    /**
+     * @return the covers after their block was mirrored first, and then rotated
+     */
+    public Covers transform(final Mirror mirror, final Rotation rotation) {
+        if (this.isEmpty()) {
+            return this;
+        }
+        final @Nullable Cover[] newCovers = new @Nullable Cover[SIDES.length];
+        for (final Direction side : SIDES) {
+            newCovers[rotation.rotate(mirror.mirror(side)).ordinal()] = this.get(side);
+        }
+        return new Covers(newCovers);
     }
 
     @Override

@@ -11,6 +11,9 @@ import com.refinedmods.refinedstorage.common.networking.CableConnections;
 import com.refinedmods.refinedstorage.common.support.AbstractCableLikeBlockEntity;
 import com.refinedmods.refinedstorage.common.support.network.AbstractBaseNetworkNodeContainerBlockEntity;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,6 +21,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -25,6 +30,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -34,6 +40,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(AbstractCableLikeBlockEntity.class)
 public abstract class AbstractCableLikeBlockEntityMixin<T extends AbstractNetworkNode>
     extends AbstractBaseNetworkNodeContainerBlockEntity<T> implements CoverableBlockEntity {
+    @Shadow
+    protected CableConnections connections;
     @Unique
     private Covers refinedcovers$covers = Covers.EMPTY;
     @Unique
@@ -56,6 +64,26 @@ public abstract class AbstractCableLikeBlockEntityMixin<T extends AbstractNetwor
     public void refinedcovers$setCovers(final Covers covers) {
         this.refinedcovers$covers = covers;
         this.setChanged();
+    }
+
+    @Override
+    public void refinedcovers$transform(final Mirror mirror, final Rotation rotation) {
+        this.refinedcovers$covers = this.refinedcovers$covers.transform(mirror, rotation);
+        // Generated structures don't always update the connections, which would then lead into the moved covers
+        final Set<Direction> connectedSides = EnumSet.noneOf(Direction.class);
+        for (final Direction side : Direction.values()) {
+            if (this.connections.isConnected(side)) {
+                connectedSides.add(rotation.rotate(mirror.mirror(side)));
+            }
+        }
+        this.connections = new CableConnections(
+            connectedSides.contains(Direction.NORTH),
+            connectedSides.contains(Direction.EAST),
+            connectedSides.contains(Direction.SOUTH),
+            connectedSides.contains(Direction.WEST),
+            connectedSides.contains(Direction.UP),
+            connectedSides.contains(Direction.DOWN)
+        );
     }
 
     @Override
