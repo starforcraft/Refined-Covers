@@ -12,7 +12,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-// NeoForge already has a method for this in the block entity
+// NeoForge already does this
 @Mixin(StructureTemplate.class)
 public abstract class StructureTemplateMixin {
     @WrapOperation(
@@ -29,7 +29,7 @@ public abstract class StructureTemplateMixin {
                                                @Local(argsOnly = true) final StructurePlaceSettings settings) {
         original.call(blockEntity, input);
         if (blockEntity instanceof CoverableBlockEntity coverable) {
-            coverable.refinedcovers$transform(settings.getMirror(), settings.getRotation());
+            coverable.applyStructureRotation(settings.getMirror(), settings.getRotation());
         }
     }
 }

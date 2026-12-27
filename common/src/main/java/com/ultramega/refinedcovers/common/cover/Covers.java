@@ -14,7 +14,7 @@ import static com.ultramega.refinedcovers.common.RefinedCovers.MOD_ID;
 
 /**
  * The covers of a block, at most one per side.
- * This is immutable, as it is handed over as-is to the threads that build the chunk meshes.
+ * This has to stay immutable, as the threads that build the chunk meshes read it directly from the block entity.
  */
 public final class Covers {
     public static final Covers EMPTY = new Covers(new @Nullable Cover[Direction.values().length]);

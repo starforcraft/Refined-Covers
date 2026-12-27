@@ -18,11 +18,10 @@ final class FabricCoverView extends AbstractCoverView {
         super(level, coverPos, side, coverState);
     }
 
-    // The covers that matter are already part of the block states, all other ones have to stay hidden
     @Override
     @Nullable
     public Object getBlockEntityRenderData(final BlockPos pos) {
-        return this.isOriginal(pos) ? CoveredRenderData.unwrap(this.level.getBlockEntityRenderData(pos)) : null;
+        return this.isOriginal(pos) ? this.level.getBlockEntityRenderData(pos) : null;
     }
 
     @Override

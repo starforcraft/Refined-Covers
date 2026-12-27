@@ -202,6 +202,20 @@ public final class CoverRemovalTest {
     }
 
     @MinecraftIntegrationTest
+    public static void shouldKeepCoversWhenDismantledWithoutPermission(final GameTestHelper helper) {
+        helper.setBlock(CENTER, cable());
+        setCover(helper, CENTER, Direction.UP, SOLID);
+        whenForbidden(helper, () -> {
+            final ServerPlayer player = createPlayer(helper);
+            sneak(player);
+            use(helper, player, wrench(), CENTER, Direction.NORTH, middle(Direction.NORTH, 6 / 16D));
+            helper.assertBlockPresent(cable().getBlock(), CENTER);
+            assertCover(helper, CENTER, Direction.UP, SOLID);
+            helper.assertValueEqual(countDropped(helper, createStack(SOLID, 1)), 0, "Dropped covers");
+        });
+    }
+
+    @MinecraftIntegrationTest
     public static void shouldRotateDeviceThroughHoleOfHollowCover(final GameTestHelper helper) {
         helper.setBlock(CENTER, importer(Direction.NORTH));
         whenReady(helper, () -> {

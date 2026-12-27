@@ -82,7 +82,7 @@ public final class CoverRotationTest {
             if (!(blockEntity instanceof AbstractCableLikeBlockEntity<?> cable)) {
                 throw helper.assertionException("Block entity wasn't loaded");
             }
-            ((CoverableBlockEntity) cable).refinedcovers$transform(Mirror.FRONT_BACK, Rotation.CLOCKWISE_90);
+            ((CoverableBlockEntity) cable).applyStructureRotation(Mirror.FRONT_BACK, Rotation.CLOCKWISE_90);
             for (final Direction side : Direction.values()) {
                 helper.assertValueEqual(CoverManager.getCovers(cable).has(side), side == Direction.EAST, "Cover " + side);
                 helper.assertValueEqual(cable.getConnections().isConnected(side), side == Direction.NORTH, "Arm " + side);

@@ -1,5 +1,6 @@
 package com.ultramega.refinedcovers.fabric.render;
 
+import com.ultramega.refinedcovers.common.cover.CoverManager;
 import com.ultramega.refinedcovers.common.cover.Covers;
 import com.ultramega.refinedcovers.common.render.CoverRenderer;
 import com.ultramega.refinedcovers.common.render.CoverTints;
@@ -28,7 +29,7 @@ public final class CoverEmitter {
                                   final BlockPos pos,
                                   final BlockState state,
                                   final Predicate<@Nullable Direction> cullTest) {
-        final Covers covers = CoveredRenderData.getCovers(level, pos);
+        final Covers covers = CoverManager.getCovers(level, pos);
         if (covers.isEmpty()) {
             return;
         }

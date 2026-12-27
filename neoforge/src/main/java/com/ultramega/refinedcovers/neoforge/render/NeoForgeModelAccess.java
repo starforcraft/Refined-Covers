@@ -1,6 +1,5 @@
 package com.ultramega.refinedcovers.neoforge.render;
 
-import com.ultramega.refinedcovers.common.cover.Covers;
 import com.ultramega.refinedcovers.common.render.AbstractCoverView;
 import com.ultramega.refinedcovers.common.render.ModelAccess;
 
@@ -25,11 +24,6 @@ import org.jspecify.annotations.Nullable;
 
 public final class NeoForgeModelAccess implements ModelAccess {
     private static final Direction[] DIRECTIONS = Direction.values();
-
-    @Override
-    public Covers getCovers(final BlockAndTintGetter level, final BlockPos pos) {
-        return CoverModelProperties.getCovers(level, pos);
-    }
 
     @Override
     public AbstractCoverView createView(final BlockAndTintGetter level,

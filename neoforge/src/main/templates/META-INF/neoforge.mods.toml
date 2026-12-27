@@ -16,13 +16,6 @@ description = "Adds covers to Refined Storage."
 config = "refinedcovers.mixins.json"
 
 [[mixins]]
-config = "refinedcovers.neoforge.mixins.json"
-
-[[mixins]]
-config = "refinedcovers.cabletiers.mixins.json"
-requiredMods = ["cabletiers"]
-
-[[mixins]]
 config = "refinedcovers.buildinggadgets.mixins.json"
 requiredMods = ["buildinggadgets2"]
 

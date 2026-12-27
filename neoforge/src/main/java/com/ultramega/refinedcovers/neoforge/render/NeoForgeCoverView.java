@@ -21,12 +21,7 @@ final class NeoForgeCoverView extends AbstractCoverView {
 
     @Override
     public ModelData getModelData(final BlockPos pos) {
-        if (!this.isOriginal(pos)) {
-            return ModelData.EMPTY;
-        }
-        // The covers that matter are already part of the block states, all other ones have to stay hidden
-        final ModelData modelData = this.level.getModelData(pos);
-        return modelData.has(CoverModelProperties.COVERS) ? ModelData.EMPTY : modelData;
+        return this.isOriginal(pos) ? this.level.getModelData(pos) : ModelData.EMPTY;
     }
 
     @Override

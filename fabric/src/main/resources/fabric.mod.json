@@ -23,7 +23,7 @@
       "com.ultramega.refinedcovers.fabric.RefinedCoversFabric"
     ]
   },
-  "mixins": ["refinedcovers.mixins.json", "refinedcovers.fabric.mixins.json", "refinedcovers.cabletiers.mixins.json"],
+  "mixins": ["refinedcovers.mixins.json", "refinedcovers.fabric.mixins.json"],
   "depends": {
     "fabricloader": ">=0.19.4",
     "fabric-api": "*",

@@ -59,8 +59,7 @@ public record CoverGeometry(Direction side, int holeBorder, boolean outsideVisib
             edges |= getEdgeFlags(side, cover, getEdge(side, i), covers, neighbors) << (i * BITS_PER_EDGE);
         }
         final Cover opposite = neighbors.getCovers(side).get(side.getOpposite());
-        final boolean outsideHidden = opposite != null && opposite.isSolid() && isHiddenBehind(cover, opposite)
-            || isHiddenBehindBlock(cover, side, neighbors);
+        final boolean outsideHidden = opposite != null && opposite.isSolid() && isHiddenBehind(cover, opposite) || isHiddenBehindBlock(cover, side, neighbors);
         return new CoverGeometry(side, holeBorder, !outsideHidden, edges);
     }
 

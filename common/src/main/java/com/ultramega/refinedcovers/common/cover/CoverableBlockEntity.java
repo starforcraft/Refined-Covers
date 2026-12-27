@@ -11,10 +11,11 @@ public interface CoverableBlockEntity {
     void refinedcovers$setCovers(Covers covers);
 
     /**
-     * Has to be called after loading data that was saved before the block was mirrored and rotated.
+     * Called after loading data that was saved before the block was mirrored and rotated.
      * This can happen during world generation on another thread, so it must not access the level.
+     * NeoForge calls this by itself, as its block entities already have a method with this name.
      */
-    void refinedcovers$transform(Mirror mirror, Rotation rotation);
+    void applyStructureRotation(Mirror mirror, Rotation rotation);
 
     VoxelShape refinedcovers$addCoversTo(BlockState state, VoxelShape shape);
 }

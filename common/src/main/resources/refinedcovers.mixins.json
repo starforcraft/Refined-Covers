@@ -5,11 +5,8 @@
   "mixins": [
     "AbstractBaseBlockMixin",
     "AbstractCableLikeBlockEntityMixin",
-    "AbstractDirectionalBlockMixin",
     "AbstractDirectionalCableBlockMixin",
-    "CableConnectionsMixin",
-    "CableLikeBlockShapeMixin",
-    "InWorldNetworkNodeContainerImplMixin",
+    "CableLikeBlockMixin",
     "ServerPlayerGameModeMixin"
   ],
   "client": [

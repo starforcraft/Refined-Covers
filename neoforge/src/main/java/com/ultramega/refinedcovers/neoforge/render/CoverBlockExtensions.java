@@ -1,5 +1,6 @@
 package com.ultramega.refinedcovers.neoforge.render;
 
+import com.ultramega.refinedcovers.common.cover.CoverManager;
 import com.ultramega.refinedcovers.common.cover.Covers;
 import com.ultramega.refinedcovers.common.render.CoverTints;
 
@@ -15,7 +16,7 @@ public final class CoverBlockExtensions implements IClientBlockExtensions {
                                          final BlockAndTintGetter level,
                                          final BlockPos pos,
                                          final IntList tintValues) {
-        final Covers covers = CoverModelProperties.getCovers(level, pos);
+        final Covers covers = CoverManager.getCovers(level, pos);
         if (!covers.isEmpty()) {
             CoverTints.collectColors(covers, level, pos, tintValues);
         }

@@ -1,7 +1,5 @@
 package com.ultramega.refinedcovers.common.render;
 
-import com.ultramega.refinedcovers.common.cover.Covers;
-
 import java.util.List;
 
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
@@ -16,11 +14,6 @@ import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
 public interface ModelAccess {
-    /**
-     * Gets the covers in a thread-safe way: this is called while building a chunk mesh.
-     */
-    Covers getCovers(BlockAndTintGetter level, BlockPos pos);
-
     /**
      * @param level the level
      * @param pos   the position of the block that has the cover

@@ -2,6 +2,8 @@ package com.ultramega.refinedcovers.common.render;
 
 import com.ultramega.refinedcovers.common.cover.Cover;
 import com.ultramega.refinedcovers.common.cover.CoverAppearance;
+import com.ultramega.refinedcovers.common.cover.CoverManager;
+import com.ultramega.refinedcovers.common.cover.CoverableBlockEntity;
 
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
@@ -74,7 +76,7 @@ public abstract class AbstractCoverView implements BlockAndTintGetter {
             return Blocks.AIR.defaultBlockState();
         }
         final Cover cover = CoverAppearance.getVisibleCover(
-            CoverModels.getAccess().getCovers(this.level, pos),
+            CoverManager.getCovers(this.level, pos),
             pos,
             this.side,
             this.coverPos
@@ -94,7 +96,14 @@ public abstract class AbstractCoverView implements BlockAndTintGetter {
     @Override
     @Nullable
     public BlockEntity getBlockEntity(final BlockPos pos) {
-        return this.isOriginal(pos) ? this.level.getBlockEntity(pos) : null;
+        if (!this.isOriginal(pos)) {
+            return null;
+        }
+        // The covers that matter are already part of the block states, all other ones have to stay hidden
+        final BlockEntity blockEntity = this.level.getBlockEntity(pos);
+        return blockEntity instanceof CoverableBlockEntity coverable && !coverable.refinedcovers$getCovers().isEmpty()
+            ? null
+            : blockEntity;
     }
 
     @Override

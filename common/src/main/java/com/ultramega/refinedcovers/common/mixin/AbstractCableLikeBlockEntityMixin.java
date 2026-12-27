@@ -3,18 +3,21 @@ package com.ultramega.refinedcovers.common.mixin;
 import com.ultramega.refinedcovers.common.cover.CoverManager;
 import com.ultramega.refinedcovers.common.cover.CoverShapes;
 import com.ultramega.refinedcovers.common.cover.CoverableBlockEntity;
+import com.ultramega.refinedcovers.common.cover.CoveredConnectionStrategy;
 import com.ultramega.refinedcovers.common.cover.CoveredShape;
 import com.ultramega.refinedcovers.common.cover.Covers;
 
 import com.refinedmods.refinedstorage.api.network.impl.node.AbstractNetworkNode;
+import com.refinedmods.refinedstorage.common.api.RefinedStorageApi;
+import com.refinedmods.refinedstorage.common.api.support.network.InWorldNetworkNodeContainer;
 import com.refinedmods.refinedstorage.common.networking.CableConnections;
 import com.refinedmods.refinedstorage.common.support.AbstractCableLikeBlockEntity;
 import com.refinedmods.refinedstorage.common.support.network.AbstractBaseNetworkNodeContainerBlockEntity;
 
 import java.util.EnumSet;
 import java.util.Set;
+import java.util.function.Predicate;
 
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -67,7 +70,8 @@ public abstract class AbstractCableLikeBlockEntityMixin<T extends AbstractNetwor
     }
 
     @Override
-    public void refinedcovers$transform(final Mirror mirror, final Rotation rotation) {
+    @SuppressWarnings("AddedMixinMembersNamePattern")
+    public void applyStructureRotation(final Mirror mirror, final Rotation rotation) {
         this.refinedcovers$covers = this.refinedcovers$covers.transform(mirror, rotation);
         // Generated structures don't always update the connections, which would then lead into the moved covers
         final Set<Direction> connectedSides = EnumSet.noneOf(Direction.class);
@@ -76,14 +80,7 @@ public abstract class AbstractCableLikeBlockEntityMixin<T extends AbstractNetwor
                 connectedSides.add(rotation.rotate(mirror.mirror(side)));
             }
         }
-        this.connections = new CableConnections(
-            connectedSides.contains(Direction.NORTH),
-            connectedSides.contains(Direction.EAST),
-            connectedSides.contains(Direction.SOUTH),
-            connectedSides.contains(Direction.WEST),
-            connectedSides.contains(Direction.UP),
-            connectedSides.contains(Direction.DOWN)
-        );
+        this.connections = refinedcovers$createConnections(connectedSides::contains);
     }
 
     @Override
@@ -147,29 +144,33 @@ public abstract class AbstractCableLikeBlockEntityMixin<T extends AbstractNetwor
         }
     }
 
-    @ModifyExpressionValue(
-        method = "updateConnections",
-        at = @At(
-            value = "INVOKE",
-            target = "Lcom/refinedmods/refinedstorage/common/support/AbstractCableLikeBlockEntity;computeConnections("
-                + "Lnet/minecraft/world/level/Level;"
-                + "Lnet/minecraft/world/level/block/state/BlockState;"
-                + "Lnet/minecraft/core/BlockPos;"
-                + ")Lcom/refinedmods/refinedstorage/common/networking/CableConnections;"
-        )
-    )
-    private CableConnections refinedcovers$removeBlockedConnections(final CableConnections original) {
+    @Override
+    protected InWorldNetworkNodeContainer createMainContainer(final T networkNode) {
+        return RefinedStorageApi.INSTANCE.createNetworkNodeContainer(this, networkNode)
+            .connectionStrategy(new CoveredConnectionStrategy(this::getBlockState, this.getBlockPos(), this))
+            .build();
+    }
+
+    @Inject(method = "updateConnections", at = @At("TAIL"))
+    private void refinedcovers$removeBlockedConnections(final CallbackInfo ci) {
         final Covers covers = this.refinedcovers$covers;
-        if (!covers.isAnyBlocked()) {
-            return original;
+        if (covers.isAnyBlocked()) {
+            final CableConnections original = this.connections;
+            this.connections = refinedcovers$createConnections(
+                side -> original.isConnected(side) && !covers.isBlocked(side)
+            );
         }
+    }
+
+    @Unique
+    private static CableConnections refinedcovers$createConnections(final Predicate<Direction> connected) {
         return new CableConnections(
-            original.north() && !covers.isBlocked(Direction.NORTH),
-            original.east() && !covers.isBlocked(Direction.EAST),
-            original.south() && !covers.isBlocked(Direction.SOUTH),
-            original.west() && !covers.isBlocked(Direction.WEST),
-            original.up() && !covers.isBlocked(Direction.UP),
-            original.down() && !covers.isBlocked(Direction.DOWN)
+            connected.test(Direction.NORTH),
+            connected.test(Direction.EAST),
+            connected.test(Direction.SOUTH),
+            connected.test(Direction.WEST),
+            connected.test(Direction.UP),
+            connected.test(Direction.DOWN)
         );
     }
 }

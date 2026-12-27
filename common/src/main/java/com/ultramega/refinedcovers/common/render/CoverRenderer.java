@@ -1,6 +1,7 @@
 package com.ultramega.refinedcovers.common.render;
 
 import com.ultramega.refinedcovers.common.cover.Cover;
+import com.ultramega.refinedcovers.common.cover.CoverManager;
 import com.ultramega.refinedcovers.common.cover.CoverShapes;
 import com.ultramega.refinedcovers.common.cover.Covers;
 
@@ -27,7 +28,7 @@ public final class CoverRenderer {
                                     final BlockPos pos,
                                     final BlockState state,
                                     final Consumer<BlockStateModelPart> consumer) {
-        final Covers covers = CoverModels.getAccess().getCovers(level, pos);
+        final Covers covers = CoverManager.getCovers(level, pos);
         if (covers.isEmpty()) {
             return;
         }
@@ -55,8 +56,9 @@ public final class CoverRenderer {
                                                    final BlockAndTintGetter level,
                                                    final BlockPos pos,
                                                    final BlockState state) {
-        final ModelAccess access = CoverModels.getAccess();
-        return access.getCovers(level, pos).isEmpty() ? model : access.withContext(model, level, pos, state);
+        return CoverManager.getCovers(level, pos).isEmpty()
+            ? model
+            : CoverModels.getAccess().withContext(model, level, pos, state);
     }
 
     private static final class LevelNeighbors implements CoverGeometry.Neighbors {
@@ -81,7 +83,7 @@ public final class CoverRenderer {
             if (cached != null) {
                 return cached;
             }
-            final Covers result = CoverModels.getAccess().getCovers(this.level, this.pos.relative(side));
+            final Covers result = CoverManager.getCovers(this.level, this.pos.relative(side));
             this.covers[side.ordinal()] = result;
             return result;
         }

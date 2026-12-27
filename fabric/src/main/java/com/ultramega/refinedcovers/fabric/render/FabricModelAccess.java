@@ -1,6 +1,5 @@
 package com.ultramega.refinedcovers.fabric.render;
 
-import com.ultramega.refinedcovers.common.cover.Covers;
 import com.ultramega.refinedcovers.common.render.AbstractCoverView;
 import com.ultramega.refinedcovers.common.render.ModelAccess;
 
@@ -27,11 +26,6 @@ import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
 public final class FabricModelAccess implements ModelAccess {
-    @Override
-    public Covers getCovers(final BlockAndTintGetter level, final BlockPos pos) {
-        return CoveredRenderData.getCovers(level, pos);
-    }
-
     @Override
     public AbstractCoverView createView(final BlockAndTintGetter level,
                                         final BlockPos pos,

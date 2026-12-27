@@ -5,6 +5,7 @@ import com.ultramega.refinedcovers.common.registry.ContentIds;
 import com.ultramega.refinedcovers.common.render.CoverItemModel;
 import com.ultramega.refinedcovers.common.render.CoverModels;
 import com.ultramega.refinedcovers.neoforge.render.CoverBlockExtensions;
+import com.ultramega.refinedcovers.neoforge.render.CoverableBlockStateModel;
 import com.ultramega.refinedcovers.neoforge.render.NeoForgeModelAccess;
 
 import com.refinedmods.refinedstorage.common.networking.CableBlock;
@@ -22,6 +23,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 public final class RefinedCoversNeoForgeClient {
     public RefinedCoversNeoForgeClient(final IEventBus eventBus) {
         CoverModels.setAccess(new NeoForgeModelAccess());
+        eventBus.addListener(CoverableBlockStateModel::wrapModels);
         eventBus.addListener(RefinedCoversNeoForgeClient::registerItemModels);
         eventBus.addListener(RefinedCoversNeoForgeClient::registerClientExtensions);
     }
