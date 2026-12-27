@@ -1,11 +1,14 @@
 package com.ultramega.refinedcovers.neoforge;
 
 import com.ultramega.refinedcovers.common.RefinedCovers;
+import com.ultramega.refinedcovers.common.cover.CoverAttachmentType;
+import com.ultramega.refinedcovers.common.cover.Covers;
 import com.ultramega.refinedcovers.common.registry.CreativeModeTabItems;
 import com.ultramega.refinedcovers.common.registry.DataComponents;
 import com.ultramega.refinedcovers.common.registry.Items;
 import com.ultramega.refinedcovers.common.registry.RecipeSerializers;
 
+import com.refinedmods.refinedstorage.common.api.RefinedStorageApi;
 import com.refinedmods.refinedstorage.common.content.RegistryCallback;
 
 import java.util.function.Supplier;
@@ -33,6 +36,7 @@ public final class RefinedCoversNeoForge {
         DataComponents.INSTANCE.register(new ForgeRegistryCallback<>(DATA_COMPONENTS));
         Items.INSTANCE.register(new ForgeRegistryCallback<>(ITEMS));
         RecipeSerializers.INSTANCE.register(new ForgeRegistryCallback<>(RECIPE_SERIALIZERS));
+        RefinedStorageApi.INSTANCE.getCableAttachmentTypeRegistry().register(Covers.ID, CoverAttachmentType.INSTANCE);
 
         DATA_COMPONENTS.register(eventBus);
         ITEMS.register(eventBus);

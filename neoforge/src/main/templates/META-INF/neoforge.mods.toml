@@ -13,9 +13,6 @@ authors = "Ultramega"
 description = "Adds covers to Refined Storage."
 
 [[mixins]]
-config = "refinedcovers.mixins.json"
-
-[[mixins]]
 config = "refinedcovers.buildinggadgets.mixins.json"
 requiredMods = ["buildinggadgets2"]
 
@@ -29,7 +26,7 @@ requiredMods = ["buildinggadgets2"]
 [[dependencies.refinedcovers]]
     modId = "refinedstorage"
     type = "required"
-    versionRange = "[3.5.0,)"
+    versionRange = "[3.6.0,)"
     ordering = "AFTER"
     side = "BOTH"
 

@@ -1,6 +1,7 @@
 package com.ultramega.refinedcovers.common.cover;
 
 import com.refinedmods.refinedstorage.common.support.AbstractDirectionalBlock;
+import com.refinedmods.refinedstorage.common.support.AbstractDirectionalCableBlock;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -30,6 +31,7 @@ public final class CoverShapes {
     private static final Direction[] SIDES = Direction.values();
     private static final Map<PlateKey, VoxelShape> PLATES = new ConcurrentHashMap<>();
     private static final Map<Key, VoxelShape> CACHE = new ConcurrentHashMap<>();
+    private static final Map<AbstractDirectionalCableBlock, Integer> HOLE_BORDERS = new ConcurrentHashMap<>();
 
     private CoverShapes() {
     }
@@ -86,9 +88,9 @@ public final class CoverShapes {
      * @return the size of the border around the hole of a hollow cover
      */
     public static int getHoleBorder(final BlockState state, final Direction side) {
-        if (state.getBlock() instanceof HoleBorderProvider provider
+        if (state.getBlock() instanceof AbstractDirectionalCableBlock block
             && AbstractDirectionalBlock.tryExtractDirection(state) == side) {
-            return provider.refinedcovers$getFacingHoleBorder();
+            return HOLE_BORDERS.computeIfAbsent(block, _ -> calculateHoleBorder(block.getDeviceShape(Direction.NORTH)));
         }
         return CABLE_HOLE_BORDER;
     }

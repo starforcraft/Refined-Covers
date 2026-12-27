@@ -1,6 +1,8 @@
 package com.ultramega.refinedcovers.fabric;
 
 import com.ultramega.refinedcovers.common.RefinedCovers;
+import com.ultramega.refinedcovers.common.cover.CoverAttachmentType;
+import com.ultramega.refinedcovers.common.cover.Covers;
 import com.ultramega.refinedcovers.common.registry.CreativeModeTabItems;
 import com.ultramega.refinedcovers.common.registry.DataComponents;
 import com.ultramega.refinedcovers.common.registry.Items;
@@ -22,6 +24,7 @@ public final class RefinedCoversFabric implements RefinedStoragePlugin {
         RecipeSerializers.INSTANCE.register(new DirectRegistryCallback<>(BuiltInRegistries.RECIPE_SERIALIZER));
         RecipeSynchronization.synchronizeRecipeSerializer(RecipeSerializers.INSTANCE.getCover());
         RecipeSynchronization.synchronizeRecipeSerializer(RecipeSerializers.INSTANCE.getHollowCover());
+        api.getCableAttachmentTypeRegistry().register(Covers.ID, CoverAttachmentType.INSTANCE);
         CreativeModeTabEvents.modifyOutputEvent(RefinedCovers.creativeTab())
             .register(entries -> CreativeModeTabItems.append(entries::accept));
     }

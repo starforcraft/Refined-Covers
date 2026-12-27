@@ -6,11 +6,12 @@ import java.util.Map;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import org.jspecify.annotations.Nullable;
 
-import static com.ultramega.refinedcovers.common.RefinedCovers.MOD_ID;
+import static com.ultramega.refinedcovers.common.RefinedCovers.createRefinedCoversIdentifier;
 
 /**
  * The covers of a block, at most one per side.
@@ -20,7 +21,7 @@ public final class Covers {
     public static final Covers EMPTY = new Covers(new @Nullable Cover[Direction.values().length]);
     public static final Codec<Covers> CODEC = Codec.unboundedMap(Direction.CODEC, Cover.CODEC)
         .xmap(Covers::of, Covers::toMap);
-    public static final String TAG = MOD_ID + ":covers";
+    public static final Identifier ID = createRefinedCoversIdentifier("covers");
 
     private static final Direction[] SIDES = Direction.values();
     private static final int BITS_PER_SIDE = 2;

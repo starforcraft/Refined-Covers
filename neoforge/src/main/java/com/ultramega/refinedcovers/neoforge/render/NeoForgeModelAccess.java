@@ -18,7 +18,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.DelegateBlockStateModel;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
@@ -135,38 +134,5 @@ public final class NeoForgeModelAccess implements ModelAccess {
             info.lightEmission(),
             info.ambientOcclusion()
         );
-    }
-
-    @Override
-    public BlockStateModel withContext(final BlockStateModel model,
-                                       final BlockAndTintGetter level,
-                                       final BlockPos pos,
-                                       final BlockState state) {
-        return new ContextBlockStateModel(model, level, pos, state);
-    }
-
-    private static class ContextBlockStateModel extends DelegateBlockStateModel {
-        private final BlockAndTintGetter level;
-        private final BlockPos pos;
-        private final BlockState state;
-
-        private ContextBlockStateModel(final BlockStateModel delegate,
-                                       final BlockAndTintGetter level,
-                                       final BlockPos pos,
-                                       final BlockState state) {
-            super(delegate);
-            this.level = level;
-            this.pos = pos;
-            this.state = state;
-        }
-
-        @Override
-        public void collectParts(final BlockAndTintGetter ignoredLevel,
-                                 final BlockPos ignoredPos,
-                                 final BlockState ignoredState,
-                                 final RandomSource random,
-                                 final List<BlockStateModelPart> parts) {
-            this.delegate.collectParts(this.level, this.pos, this.state, random, parts);
-        }
     }
 }

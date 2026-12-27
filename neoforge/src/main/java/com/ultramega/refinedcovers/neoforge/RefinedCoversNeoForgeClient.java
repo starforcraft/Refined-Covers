@@ -4,6 +4,7 @@ import com.ultramega.refinedcovers.common.RefinedCovers;
 import com.ultramega.refinedcovers.common.registry.ContentIds;
 import com.ultramega.refinedcovers.common.render.CoverItemModel;
 import com.ultramega.refinedcovers.common.render.CoverModels;
+import com.ultramega.refinedcovers.common.render.CoverRenderer;
 import com.ultramega.refinedcovers.neoforge.render.CoverBlockExtensions;
 import com.ultramega.refinedcovers.neoforge.render.CoverableBlockStateModel;
 import com.ultramega.refinedcovers.neoforge.render.NeoForgeModelAccess;
@@ -17,7 +18,9 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(value = RefinedCovers.MOD_ID, dist = Dist.CLIENT)
 public final class RefinedCoversNeoForgeClient {
@@ -26,10 +29,15 @@ public final class RefinedCoversNeoForgeClient {
         eventBus.addListener(CoverableBlockStateModel::wrapModels);
         eventBus.addListener(RefinedCoversNeoForgeClient::registerItemModels);
         eventBus.addListener(RefinedCoversNeoForgeClient::registerClientExtensions);
+        NeoForge.EVENT_BUS.addListener(RefinedCoversNeoForgeClient::submitBreakingAnimation);
     }
 
     private static void registerItemModels(final RegisterItemModelsEvent event) {
         event.register(ContentIds.COVER, CoverItemModel.Unbaked.CODEC);
+    }
+
+    private static void submitBreakingAnimation(final SubmitCustomGeometryEvent event) {
+        CoverRenderer.submitBreakingAnimation(event.getLevelRenderState(), event.getSubmitNodeCollector(), event.getPoseStack());
     }
 
     private static void registerClientExtensions(final RegisterClientExtensionsEvent event) {

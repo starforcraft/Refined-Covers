@@ -1,6 +1,7 @@
 package com.ultramega.refinedcovers.common;
 
 import com.ultramega.refinedcovers.common.cover.Cover;
+import com.ultramega.refinedcovers.common.cover.CoverAttachment;
 import com.ultramega.refinedcovers.common.cover.CoverManager;
 import com.ultramega.refinedcovers.common.cover.CoverType;
 import com.ultramega.refinedcovers.common.cover.Covers;
@@ -21,11 +22,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import static com.ultramega.refinedcovers.common.GameTestUtil.CENTER;
 import static com.ultramega.refinedcovers.common.GameTestUtil.HOLLOW;
 import static com.ultramega.refinedcovers.common.GameTestUtil.SOLID;
+import static com.ultramega.refinedcovers.common.GameTestUtil.TAG_ATTACHMENTS;
 import static com.ultramega.refinedcovers.common.GameTestUtil.assertCover;
 import static com.ultramega.refinedcovers.common.GameTestUtil.cable;
 import static com.ultramega.refinedcovers.common.GameTestUtil.createPlayer;
@@ -75,8 +79,36 @@ public final class CoverStorageTest {
         setCover(helper, CENTER, Direction.WEST, HOLLOW);
         final CompoundTag tag = getBlockEntity(helper, CENTER).saveWithFullMetadata(helper.getLevel().registryAccess());
         // This is what happens if a mod gets removed
-        tag.getCompoundOrEmpty(Covers.TAG).getCompoundOrEmpty("up").putString("block", "missing:block");
+        tag.getCompoundOrEmpty(TAG_ATTACHMENTS)
+            .getCompoundOrEmpty(Covers.ID.toString())
+            .getCompoundOrEmpty("up")
+            .putString("block", "missing:block");
         helper.assertValueEqual(load(helper, CENTER, tag).toMap(), Map.of(Direction.WEST, HOLLOW), "Loaded covers");
+        helper.succeed();
+    }
+
+    @MinecraftIntegrationTest
+    public static void shouldLoadCoversNextToUnknownAttachment(final GameTestHelper helper) {
+        helper.setBlock(CENTER, cable());
+        setCover(helper, CENTER, Direction.UP, SOLID);
+        final CompoundTag tag = getBlockEntity(helper, CENTER).saveWithFullMetadata(helper.getLevel().registryAccess());
+        // This is what happens if another addon gets removed
+        tag.getCompoundOrEmpty(TAG_ATTACHMENTS).put("missing:attachment", new CompoundTag());
+        helper.assertValueEqual(load(helper, CENTER, tag).toMap(), Map.of(Direction.UP, SOLID), "Loaded covers");
+        helper.succeed();
+    }
+
+    @MinecraftIntegrationTest
+    public static void shouldTransformSavedCovers(final GameTestHelper helper) {
+        helper.setBlock(CENTER, cable());
+        setCover(helper, CENTER, Direction.UP, SOLID);
+        setCover(helper, CENTER, Direction.WEST, HOLLOW);
+        final CompoundTag tag = getBlockEntity(helper, CENTER).saveWithFullMetadata(helper.getLevel().registryAccess());
+        CoverAttachment.transformSavedCovers(tag, Mirror.FRONT_BACK, Rotation.CLOCKWISE_90);
+        helper.assertValueEqual(load(helper, CENTER, tag).toMap(), Map.of(
+            Direction.UP, SOLID,
+            Direction.SOUTH, HOLLOW
+        ), "Loaded covers");
         helper.succeed();
     }
 
@@ -85,13 +117,13 @@ public final class CoverStorageTest {
         helper.setBlock(CENTER, cable());
         final HolderLookup.Provider registries = helper.getLevel().registryAccess();
         final AbstractCableLikeBlockEntity<?> blockEntity = getBlockEntity(helper, CENTER);
-        helper.assertFalse(blockEntity.saveWithFullMetadata(registries).contains(Covers.TAG), "Saved without covers");
-        helper.assertFalse(blockEntity.getUpdateTag(registries).contains(Covers.TAG), "Synced without covers");
+        helper.assertFalse(blockEntity.saveWithFullMetadata(registries).contains(TAG_ATTACHMENTS), "Saved without covers");
+        helper.assertFalse(blockEntity.getUpdateTag(registries).contains(TAG_ATTACHMENTS), "Synced without covers");
         setCover(helper, CENTER, Direction.UP, SOLID);
-        helper.assertTrue(blockEntity.saveWithFullMetadata(registries).contains(Covers.TAG), "Not saved");
-        helper.assertTrue(blockEntity.getUpdateTag(registries).contains(Covers.TAG), "Not synced");
+        helper.assertTrue(blockEntity.saveWithFullMetadata(registries).contains(TAG_ATTACHMENTS), "Not saved");
+        helper.assertTrue(blockEntity.getUpdateTag(registries).contains(TAG_ATTACHMENTS), "Not synced");
         setCover(helper, CENTER, Direction.UP, null);
-        helper.assertFalse(blockEntity.saveWithFullMetadata(registries).contains(Covers.TAG), "Saved after removal");
+        helper.assertFalse(blockEntity.saveWithFullMetadata(registries).contains(TAG_ATTACHMENTS), "Saved after removal");
         helper.succeed();
     }
 

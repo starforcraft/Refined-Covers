@@ -1,6 +1,6 @@
 package com.ultramega.refinedcovers.neoforge.mixin.buildinggadgets;
 
-import com.ultramega.refinedcovers.common.cover.Covers;
+import com.ultramega.refinedcovers.common.cover.CoverAttachment;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.Mirror;
@@ -21,15 +21,11 @@ public abstract class BuildingGadgetsStatePosMixin {
         index = 1
     )
     private static Object refinedcovers$rotateCovers(final Object data) {
-        if (!(data instanceof CompoundTag tag) || !tag.contains(Covers.TAG)) {
+        if (!(data instanceof CompoundTag tag)) {
             return data;
         }
         final CompoundTag rotatedTag = tag.copy();
-        tag.read(Covers.TAG, Covers.CODEC).ifPresent(covers -> rotatedTag.store(
-            Covers.TAG,
-            Covers.CODEC,
-            covers.transform(Mirror.NONE, Rotation.CLOCKWISE_90)
-        ));
+        CoverAttachment.transformSavedCovers(rotatedTag, Mirror.NONE, Rotation.CLOCKWISE_90);
         return rotatedTag;
     }
 }

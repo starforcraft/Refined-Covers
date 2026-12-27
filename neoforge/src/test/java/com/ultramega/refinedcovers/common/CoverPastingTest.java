@@ -151,7 +151,7 @@ public final class CoverPastingTest {
             .thenExecute(() -> {
                 assertCover(helper, CENTER, Direction.EAST, SOLID);
                 assertConnection(helper, CENTER, Direction.EAST, false);
-                run(helper, "data remove block " + format(helper, CENTER) + " refinedcovers:covers");
+                run(helper, "data remove block " + format(helper, CENTER) + " attachments");
             })
             .thenIdle(5)
             .thenExecute(() -> {

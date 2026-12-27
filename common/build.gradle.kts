@@ -40,6 +40,4 @@ dependencies {
 
     api("mezz.jei:jei-${minecraftVersion}-common-api:${jeiVersion}")
     api("mezz.jei:jei-${minecraftVersion}-common:${jeiVersion}")
-
-    compileOnly("io.github.llamalad7:mixinextras-common:0.5.5")
 }

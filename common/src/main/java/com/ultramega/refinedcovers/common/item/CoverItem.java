@@ -19,7 +19,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -96,11 +95,11 @@ public class CoverItem extends Item {
         if (player != null && (!level.mayInteract(player, pos) || !player.mayUseItemAt(pos, side, stack))) {
             return InteractionResult.FAIL;
         }
-        if (level instanceof ServerLevel serverLevel) {
+        if (!level.isClientSide()) {
             if (player instanceof ServerPlayer serverPlayer && !this.canBuild(blockEntity, serverPlayer, stack)) {
                 return InteractionResult.FAIL;
             }
-            CoverManager.setCover(serverLevel, blockEntity, side, cover);
+            CoverManager.setCover(blockEntity, side, cover);
             level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, blockEntity.getBlockState()));
         }
         this.playSound(level, player, pos, cover);

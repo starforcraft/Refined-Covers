@@ -3,7 +3,8 @@ package com.ultramega.refinedcovers.common.render;
 import com.ultramega.refinedcovers.common.cover.Cover;
 import com.ultramega.refinedcovers.common.cover.CoverAppearance;
 import com.ultramega.refinedcovers.common.cover.CoverManager;
-import com.ultramega.refinedcovers.common.cover.CoverableBlockEntity;
+
+import com.refinedmods.refinedstorage.common.support.AbstractCableLikeBlockEntity;
 
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
@@ -101,7 +102,7 @@ public abstract class AbstractCoverView implements BlockAndTintGetter {
         }
         // The covers that matter are already part of the block states, all other ones have to stay hidden
         final BlockEntity blockEntity = this.level.getBlockEntity(pos);
-        return blockEntity instanceof CoverableBlockEntity coverable && !coverable.refinedcovers$getCovers().isEmpty()
+        return blockEntity instanceof AbstractCableLikeBlockEntity<?> cable && !CoverManager.getCovers(cable).isEmpty()
             ? null
             : blockEntity;
     }

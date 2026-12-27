@@ -1,8 +1,8 @@
 package com.ultramega.refinedcovers.common;
 
 import com.ultramega.refinedcovers.common.cover.CoverShapes;
-import com.ultramega.refinedcovers.common.cover.Covers;
 
+import com.refinedmods.refinedstorage.common.Platform;
 import com.refinedmods.refinedstorage.common.support.direction.DefaultDirectionType;
 
 import java.util.List;
@@ -12,21 +12,27 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WallTorchBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 
 import static com.ultramega.refinedcovers.common.GameTestUtil.CENTER;
 import static com.ultramega.refinedcovers.common.GameTestUtil.HOLLOW;
 import static com.ultramega.refinedcovers.common.GameTestUtil.SOLID;
+import static com.ultramega.refinedcovers.common.GameTestUtil.TAG_ATTACHMENTS;
 import static com.ultramega.refinedcovers.common.GameTestUtil.assertCover;
 import static com.ultramega.refinedcovers.common.GameTestUtil.assertPlaced;
 import static com.ultramega.refinedcovers.common.GameTestUtil.cable;
@@ -35,6 +41,7 @@ import static com.ultramega.refinedcovers.common.GameTestUtil.countDropped;
 import static com.ultramega.refinedcovers.common.GameTestUtil.createPlayer;
 import static com.ultramega.refinedcovers.common.GameTestUtil.createStack;
 import static com.ultramega.refinedcovers.common.GameTestUtil.devices;
+import static com.ultramega.refinedcovers.common.GameTestUtil.getNetwork;
 import static com.ultramega.refinedcovers.common.GameTestUtil.importer;
 import static com.ultramega.refinedcovers.common.GameTestUtil.middle;
 import static com.ultramega.refinedcovers.common.GameTestUtil.setCover;
@@ -92,6 +99,116 @@ public final class CoverRemovalTest {
         });
     }
 
+    /**
+     * Other mods also ask whether a block may be broken without breaking it afterward.
+     */
+    @MinecraftIntegrationTest
+    public static void shouldKeepCoversWhenNotBrokenInCreative(final GameTestHelper helper) {
+        helper.setBlock(CENTER, cable());
+        setCover(helper, CENTER, Direction.UP, SOLID);
+        helper.startSequence()
+            .thenWaitUntil(() -> getNetwork(helper, CENTER))
+            .thenExecute(() -> {
+                assertCanBreakInCreative(helper);
+                assertCover(helper, CENTER, Direction.UP, SOLID);
+            })
+            .thenIdle(1)
+            .thenExecute(() -> {
+                assertCover(helper, CENTER, Direction.UP, SOLID);
+                helper.getLevel().destroyBlock(helper.absolutePos(CENTER), true);
+                helper.assertValueEqual(countDropped(helper, createStack(SOLID, 1)), 1, "Dropped covers");
+            })
+            .thenSucceed();
+    }
+
+    /**
+     * A destructor inserts the loot into its network. In a creative world, its fake player is in creative mode as well.
+     */
+    @MinecraftIntegrationTest
+    public static void shouldAddCoversToLootOfDestructorInCreative(final GameTestHelper helper) {
+        helper.setBlock(CENTER, cable());
+        setCover(helper, CENTER, Direction.UP, SOLID);
+        whenReady(helper, () -> {
+            assertCanBreakInCreative(helper);
+            final ServerLevel level = helper.getLevel();
+            final BlockPos pos = helper.absolutePos(CENTER);
+            final ServerPlayer player = createPlayer(helper);
+            player.setGameMode(GameType.CREATIVE);
+            final List<ItemStack> loot = Block.getDrops(
+                level.getBlockState(pos),
+                level,
+                pos,
+                level.getBlockEntity(pos),
+                player,
+                ItemStack.EMPTY
+            );
+            level.removeBlock(pos, false);
+            helper.assertValueEqual(loot.size(), 2, "Loot");
+            helper.assertTrue(ItemStack.matches(loot.getLast(), createStack(SOLID, 1)), "Loot should contain the cover");
+            helper.assertEntityNotPresent(EntityType.ITEM);
+        });
+    }
+
+    // Nothing survives an explosion of this size
+    @MinecraftIntegrationTest
+    public static void shouldNotDropCoversDestroyedByExplosion(final GameTestHelper helper) {
+        helper.setBlock(CENTER, cable());
+        setCover(helper, CENTER, Direction.UP, SOLID);
+        final LootParams.Builder params = new LootParams.Builder(helper.getLevel())
+            .withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
+            .withParameter(LootContextParams.TOOL, ItemStack.EMPTY)
+            .withParameter(LootContextParams.BLOCK_ENTITY, helper.getBlockEntity(CENTER, BlockEntity.class));
+        helper.assertValueEqual(cable().getDrops(params).size(), 2, "Drops without an explosion");
+        params.withParameter(LootContextParams.EXPLOSION_RADIUS, Float.MAX_VALUE);
+        helper.assertValueEqual(cable().getDrops(params).size(), 0, "Drops of an explosion");
+        helper.succeed();
+    }
+
+    @MinecraftIntegrationTest
+    public static void shouldNotNameCoversLikeTheirDevice(final GameTestHelper helper) {
+        helper.setBlock(CENTER, importer(Direction.NORTH));
+        setCover(helper, CENTER, Direction.UP, SOLID);
+        whenReady(helper, () -> {
+            final BlockPos pos = helper.absolutePos(CENTER);
+            helper.getLevel().getServer().getCommands().performPrefixedCommand(
+                helper.getLevel().getServer().createCommandSourceStack().withLevel(helper.getLevel()),
+                "data merge block " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " {CustomName:\"Named\"}"
+            );
+            helper.getLevel().destroyBlock(pos, true);
+            helper.assertTrue(
+                getDroppedDevices(helper, 1).getFirst().has(DataComponents.CUSTOM_NAME),
+                "The device should keep its name"
+            );
+            helper.assertValueEqual(countDropped(helper, createStack(SOLID, 1)), 1, "Dropped covers");
+        });
+    }
+
+    // By default, TNT doesn't destroy any drops
+    @MinecraftIntegrationTest
+    public static void shouldDropCoversWhenBlownUpByTnt(final GameTestHelper helper) {
+        helper.setBlock(CENTER, cable());
+        setCover(helper, CENTER, Direction.UP, SOLID);
+        whenReady(helper, () -> {
+            final Vec3 pos = Vec3.atCenterOf(helper.absolutePos(CENTER.above()));
+            helper.getLevel().explode(null, pos.x, pos.y, pos.z, 2, Level.ExplosionInteraction.TNT);
+            helper.assertBlockPresent(Blocks.AIR, CENTER);
+            helper.assertValueEqual(countDropped(helper, createStack(SOLID, 1)), 1, "Dropped covers");
+        });
+    }
+
+    /**
+     * For example with /setblock, which doesn't drop the cable either.
+     */
+    @MinecraftIntegrationTest
+    public static void shouldNotDropCoversWhenReplaced(final GameTestHelper helper) {
+        helper.setBlock(CENTER, cable());
+        setCover(helper, CENTER, Direction.UP, SOLID);
+        whenReady(helper, () -> {
+            helper.setBlock(CENTER, Blocks.STONE);
+            helper.assertEntityNotPresent(EntityType.ITEM);
+        });
+    }
+
     @MinecraftIntegrationTest
     public static void shouldDropCoversWhenDismantled(final GameTestHelper helper) {
         helper.setBlock(CENTER, cable());
@@ -104,13 +221,6 @@ public final class CoverRemovalTest {
             use(helper, player, wrench(), CENTER, Direction.NORTH, middle(Direction.NORTH, 6 / 16D));
             assertDropped(helper);
         });
-    }
-
-    private static void assertDropped(final GameTestHelper helper) {
-        helper.assertBlockPresent(Blocks.AIR, CENTER);
-        helper.assertValueEqual(countDropped(helper, new ItemStack(cable().getBlock())), 1, "Dropped cables");
-        helper.assertValueEqual(countDropped(helper, createStack(SOLID, 1)), 2, "Dropped covers");
-        helper.assertValueEqual(countDropped(helper, createStack(HOLLOW, 1)), 1, "Dropped hollow covers");
     }
 
     /**
@@ -130,7 +240,7 @@ public final class CoverRemovalTest {
             for (final ItemStack stack : getDroppedDevices(helper, devices.size())) {
                 final TypedEntityData<?> data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
                 helper.assertTrue(data != null, stack + " should have kept its data");
-                helper.assertFalse(data.contains(Covers.TAG), stack + " should not have kept its covers");
+                helper.assertFalse(data.contains(TAG_ATTACHMENTS), stack + " should not have kept its covers");
             }
             helper.assertValueEqual(countDropped(helper, createStack(HOLLOW, 1)), devices.size(), "Dropped covers");
         });
@@ -149,22 +259,12 @@ public final class CoverRemovalTest {
             for (final ItemStack stack : getDroppedDevices(helper, devices.size())) {
                 final TypedEntityData<?> data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
                 helper.assertFalse(
-                    data != null && data.contains(Covers.TAG),
+                    data != null && data.contains(TAG_ATTACHMENTS),
                     stack + " should not have kept its covers"
                 );
             }
             helper.assertValueEqual(countDropped(helper, createStack(HOLLOW, 1)), devices.size(), "Dropped covers");
         });
-    }
-
-    private static List<ItemStack> getDroppedDevices(final GameTestHelper helper, final int expectedCount) {
-        final List<ItemStack> stacks = helper.getEntities(EntityType.ITEM)
-            .stream()
-            .map(ItemEntity::getItem)
-            .filter(stack -> devices().contains(Block.byItem(stack.getItem())))
-            .toList();
-        helper.assertValueEqual(stacks.stream().mapToInt(ItemStack::getCount).sum(), expectedCount, "Dropped devices");
-        return stacks;
     }
 
     @MinecraftIntegrationTest
@@ -270,5 +370,36 @@ public final class CoverRemovalTest {
             .thenIdle(5)
             .thenExecute(() -> helper.assertBlockPresent(Blocks.AIR, CENTER.east()))
             .thenSucceed();
+    }
+
+    private static void assertDropped(final GameTestHelper helper) {
+        helper.assertBlockPresent(Blocks.AIR, CENTER);
+        helper.assertValueEqual(countDropped(helper, new ItemStack(cable().getBlock())), 1, "Dropped cables");
+        helper.assertValueEqual(countDropped(helper, createStack(SOLID, 1)), 2, "Dropped covers");
+        helper.assertValueEqual(countDropped(helper, createStack(HOLLOW, 1)), 1, "Dropped hollow covers");
+    }
+
+    private static List<ItemStack> getDroppedDevices(final GameTestHelper helper, final int expectedCount) {
+        final List<ItemStack> stacks = helper.getEntities(EntityType.ITEM)
+            .stream()
+            .map(ItemEntity::getItem)
+            .filter(stack -> devices().contains(Block.byItem(stack.getItem())))
+            .toList();
+        helper.assertValueEqual(stacks.stream().mapToInt(ItemStack::getCount).sum(), expectedCount, "Dropped devices");
+        return stacks;
+    }
+
+    private static void assertCanBreakInCreative(final GameTestHelper helper) {
+        final ServerPlayer player = createPlayer(helper);
+        player.setGameMode(GameType.CREATIVE);
+        helper.assertTrue(
+            Platform.INSTANCE.canBreakBlock(
+                helper.getLevel(),
+                helper.absolutePos(CENTER),
+                helper.getBlockState(CENTER),
+                player
+            ),
+            "Should be allowed to break"
+        );
     }
 }

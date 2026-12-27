@@ -3,23 +3,19 @@ package com.ultramega.refinedcovers.common.cover;
 import com.ultramega.refinedcovers.common.registry.Items;
 import com.ultramega.refinedcovers.common.registry.Tags;
 
-import com.refinedmods.refinedstorage.common.Platform;
 import com.refinedmods.refinedstorage.common.api.RefinedStorageApi;
-import com.refinedmods.refinedstorage.common.networking.CableConnections;
+import com.refinedmods.refinedstorage.common.api.networking.CableAttachment;
 import com.refinedmods.refinedstorage.common.support.AbstractCableLikeBlockEntity;
 import com.refinedmods.refinedstorage.common.support.AbstractDirectionalBlock;
 import com.refinedmods.refinedstorage.common.util.PlatformUtil;
-import com.refinedmods.refinedstorage.common.util.ServerListener;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -44,13 +40,22 @@ public final class CoverManager {
     }
 
     public static Covers getCovers(final AbstractCableLikeBlockEntity<?> blockEntity) {
-        return ((CoverableBlockEntity) blockEntity).refinedcovers$getCovers();
+        return getAttachment(blockEntity).getCovers();
     }
 
     public static Covers getCovers(final BlockGetter level, final BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof CoverableBlockEntity blockEntity
-            ? blockEntity.refinedcovers$getCovers()
+        return level.getBlockEntity(pos) instanceof AbstractCableLikeBlockEntity<?> blockEntity
+            ? getCovers(blockEntity)
             : Covers.EMPTY;
+    }
+
+    public static CoverAttachment getAttachment(final AbstractCableLikeBlockEntity<?> blockEntity) {
+        for (final CableAttachment<?> attachment : blockEntity.getAttachments()) {
+            if (attachment instanceof CoverAttachment coverAttachment) {
+                return coverAttachment;
+            }
+        }
+        throw new IllegalStateException("No covers can be attached to " + blockEntity);
     }
 
     /**
@@ -69,76 +74,35 @@ public final class CoverManager {
             && !blockEntity.getConnections().isConnected(side);
     }
 
-    public static void setCover(final ServerLevel level,
-                                final AbstractCableLikeBlockEntity<?> blockEntity,
+    public static void setCover(final AbstractCableLikeBlockEntity<?> blockEntity,
                                 final Direction side,
                                 @Nullable final Cover cover) {
-        final BlockPos pos = blockEntity.getBlockPos();
-        final Covers oldCovers = getCovers(blockEntity);
-        final Covers newCovers = oldCovers.with(side, cover);
-        ((CoverableBlockEntity) blockEntity).refinedcovers$setCovers(newCovers);
-        // Updating the network means that every device in it is visited again, so only do it if there is something that could be connected or disconnected.
-        if (oldCovers.isBlocked(side) != newCovers.isBlocked(side) && hasNetworkNode(level, pos, side)) {
-            blockEntity.getContainerProvider().update(level);
-        }
+        final CoverAttachment attachment = getAttachment(blockEntity);
+        attachment.setCovers(attachment.getCovers().with(side, cover));
+    }
+
+    /**
+     * Updates which connections the block and its neighbors show, but not the network.
+     */
+    static void refreshConnections(final ServerLevel level, final AbstractCableLikeBlockEntity<?> blockEntity) {
         blockEntity.updateConnections();
-        PlatformUtil.sendBlockUpdateToClient(level, pos);
-        // Update the connections of the neighbors, and pop off torches and the like if they lost their support.
-        blockEntity.getBlockState().updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
-    }
-
-    private static boolean hasNetworkNode(final Level level, final BlockPos pos, final Direction side) {
-        return Platform.INSTANCE.getContainerProvider(level, pos.relative(side), side.getOpposite()) != null;
+        blockEntity.getBlockState().updateNeighbourShapes(level, blockEntity.getBlockPos(), Block.UPDATE_ALL);
+        PlatformUtil.sendBlockUpdateToClient(level, blockEntity.getBlockPos());
     }
 
     /**
-     * Commands and other mods place a block first, and only load its data afterward. By then, the neighbors have
-     * already connected to it. The connections are refreshed once the queue runs, as only then all blocks are placed
-     * and have joined their network.
+     * @return true if a neighbor still shows a connection that goes through a cover
      */
-    public static void onLoadedIntoLevel(final ServerLevel level,
-                                         final AbstractCableLikeBlockEntity<?> blockEntity,
-                                         final Covers oldCovers,
-                                         final boolean inNetwork) {
-        ServerListener.queue(_ -> {
-            if (blockEntity.isRemoved()) {
-                return;
-            }
-            final Covers covers = getCovers(blockEntity);
-            if (inNetwork && !covers.hasSameBlockedSides(oldCovers)) {
-                blockEntity.getContainerProvider().update(level);
-            }
-            refreshConnections(level, blockEntity);
-            refreshNeighbors(level, blockEntity.getBlockPos(), oldCovers, covers);
-        });
-    }
-
-    /**
-     * The covers were already there when the block entity was added, so its own connections are up to date.
-     */
-    public static void onAddedToLevel(final ServerLevel level, final AbstractCableLikeBlockEntity<?> blockEntity) {
+    static boolean isNeighborConnectedThroughCover(final ServerLevel level, final AbstractCableLikeBlockEntity<?> blockEntity) {
         final Covers covers = getCovers(blockEntity);
-        if (covers.isAnyBlocked()) {
-            ServerListener.queue(_ -> {
-                if (!blockEntity.isRemoved()) {
-                    refreshNeighbors(level, blockEntity.getBlockPos(), Covers.EMPTY, covers);
-                }
-            });
-        }
-    }
-
-    private static void refreshNeighbors(final ServerLevel level,
-                                         final BlockPos pos,
-                                         final Covers oldCovers,
-                                         final Covers covers) {
         for (final Direction side : SIDES) {
-            final boolean blocked = covers.isBlocked(side);
-            if ((blocked || oldCovers.isBlocked(side))
-                && getLoadedBlockEntity(level, pos.relative(side)) instanceof AbstractCableLikeBlockEntity<?> neighbor
-                && neighbor.getConnections().isConnected(side.getOpposite()) == blocked) {
-                refreshConnections(level, neighbor);
+            if (covers.isBlocked(side)
+                && getLoadedBlockEntity(level, blockEntity.getBlockPos().relative(side)) instanceof AbstractCableLikeBlockEntity<?> neighbor
+                && neighbor.getConnections().isConnected(side.getOpposite())) {
+                return true;
             }
         }
+        return false;
     }
 
     // Never wait for a chunk that is still loading
@@ -149,14 +113,6 @@ public final class CoverManager {
             SectionPos.blockToSectionCoord(pos.getZ())
         );
         return chunk == null ? null : chunk.getBlockEntity(pos);
-    }
-
-    private static void refreshConnections(final ServerLevel level, final AbstractCableLikeBlockEntity<?> blockEntity) {
-        final CableConnections oldConnections = blockEntity.getConnections();
-        blockEntity.updateConnections();
-        if (!blockEntity.getConnections().equals(oldConnections)) {
-            PlatformUtil.sendBlockUpdateToClient(level, blockEntity.getBlockPos());
-        }
     }
 
     @Nullable
@@ -188,8 +144,7 @@ public final class CoverManager {
         return cover != null && CoverShapes.isOnCover(cover, side, CoverShapes.getHoleBorder(state, side), location);
     }
 
-    public static boolean takeCover(final ServerLevel level,
-                                    final AbstractCableLikeBlockEntity<?> blockEntity,
+    public static boolean takeCover(final AbstractCableLikeBlockEntity<?> blockEntity,
                                     final Direction side,
                                     final ServerPlayer player) {
         final Cover cover = getCovers(blockEntity).get(side);
@@ -201,23 +156,12 @@ public final class CoverManager {
             RefinedStorageApi.INSTANCE.sendNoPermissionMessage(player, createTranslation("misc", "no_permission.build.dismantle", stack.getHoverName()));
             return false;
         }
-        setCover(level, blockEntity, side, null);
+        setCover(blockEntity, side, null);
         player.getInventory().placeItemBackInInventory(stack);
         return true;
     }
 
-    public static void dropCovers(final Level level, final BlockPos pos, final CoverableBlockEntity blockEntity) {
-        final Covers covers = blockEntity.refinedcovers$getCovers();
-        if (covers.isEmpty()) {
-            return;
-        }
-        blockEntity.refinedcovers$setCovers(Covers.EMPTY);
-        for (final Cover cover : covers.toMap().values()) {
-            Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), createStack(cover));
-        }
-    }
-
-    private static ItemStack createStack(final Cover cover) {
+    static ItemStack createStack(final Cover cover) {
         return Items.INSTANCE.getCover(cover.type()).createStack(cover.block());
     }
 }

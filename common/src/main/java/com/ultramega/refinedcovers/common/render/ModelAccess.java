@@ -50,9 +50,4 @@ public interface ModelAccess {
      * Copies a quad together with its material, but uses other positions.
      */
     BakedQuad copyQuad(BakedQuad quad, List<Vector3fc> positions, long[] packedUvs, int tintIndex);
-
-    /**
-     * Wraps a model, so that it always uses the given position instead of the one it is asked for.
-     */
-    BlockStateModel withContext(BlockStateModel model, BlockAndTintGetter level, BlockPos pos, BlockState state);
 }

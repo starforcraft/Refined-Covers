@@ -41,6 +41,7 @@ import org.jspecify.annotations.Nullable;
 
 final class GameTestUtil {
     static final BlockPos CENTER = new BlockPos(4, 4, 4);
+    static final String TAG_ATTACHMENTS = "attachments";
     static final Cover SOLID = new Cover(net.minecraft.world.level.block.Blocks.STONE, CoverType.SOLID);
     static final Cover HOLLOW = new Cover(net.minecraft.world.level.block.Blocks.OAK_PLANKS, CoverType.HOLLOW);
 
@@ -221,7 +222,7 @@ final class GameTestUtil {
                          final BlockPos pos,
                          final Direction side,
                          @Nullable final Cover cover) {
-        CoverManager.setCover(helper.getLevel(), getBlockEntity(helper, pos), side, cover);
+        CoverManager.setCover(getBlockEntity(helper, pos), side, cover);
     }
 
     static void assertCover(final GameTestHelper helper,

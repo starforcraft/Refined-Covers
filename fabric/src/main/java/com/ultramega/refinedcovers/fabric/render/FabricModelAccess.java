@@ -5,12 +5,9 @@ import com.ultramega.refinedcovers.common.render.ModelAccess;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Predicate;
 
-import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBlockStateModel;
 import net.fabricmc.fabric.api.client.renderer.v1.Renderer;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableMesh;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.client.renderer.v1.sprite.SpriteFinder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
@@ -111,39 +108,5 @@ public final class FabricModelAccess implements ModelAccess {
                 info.lightEmission()
             )
         );
-    }
-
-    @Override
-    public BlockStateModel withContext(final BlockStateModel model,
-                                       final BlockAndTintGetter level,
-                                       final BlockPos pos,
-                                       final BlockState state) {
-        return new ContextBlockStateModel(model, level, pos, state);
-    }
-
-    private static class ContextBlockStateModel extends WrapperBlockStateModel {
-        private final BlockAndTintGetter level;
-        private final BlockPos pos;
-        private final BlockState state;
-
-        private ContextBlockStateModel(final BlockStateModel wrapped,
-                                       final BlockAndTintGetter level,
-                                       final BlockPos pos,
-                                       final BlockState state) {
-            super(wrapped);
-            this.level = level;
-            this.pos = pos;
-            this.state = state;
-        }
-
-        @Override
-        public void emitQuads(final QuadEmitter emitter,
-                              final BlockAndTintGetter ignoredLevel,
-                              final BlockPos ignoredPos,
-                              final BlockState ignoredState,
-                              final RandomSource random,
-                              final Predicate<@Nullable Direction> cullTest) {
-            this.wrapped.emitQuads(emitter, this.level, this.pos, this.state, random, cullTest);
-        }
     }
 }

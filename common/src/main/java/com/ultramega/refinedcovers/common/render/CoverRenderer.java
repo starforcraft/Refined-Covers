@@ -5,14 +5,29 @@ import com.ultramega.refinedcovers.common.cover.CoverManager;
 import com.ultramega.refinedcovers.common.cover.CoverShapes;
 import com.ultramega.refinedcovers.common.cover.Covers;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.block.dispatch.SingleVariant;
+import net.minecraft.client.renderer.state.level.BlockBreakingRenderState;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.client.resources.model.SimpleModelWrapper;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.geometry.QuadCollection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 public final class CoverRenderer {
@@ -50,15 +65,44 @@ public final class CoverRenderer {
     }
 
     /**
-     * The breaking animation doesn't tell the model which block is being broken, so the covers would be missing.
+     * The game doesn't tell the model which block is being broken. Without that, only the core of a cable is animated.
      */
-    public static BlockStateModel getBreakingModel(final BlockStateModel model,
-                                                   final BlockAndTintGetter level,
-                                                   final BlockPos pos,
-                                                   final BlockState state) {
-        return CoverManager.getCovers(level, pos).isEmpty()
-            ? model
-            : CoverModels.getAccess().withContext(model, level, pos, state);
+    public static void submitBreakingAnimation(final LevelRenderState renderState,
+                                               final SubmitNodeCollector collector,
+                                               final PoseStack poseStack) {
+        final ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return;
+        }
+        final Vec3 cameraPos = renderState.cameraRenderState.pos;
+        for (final BlockBreakingRenderState breaking : renderState.blockBreakingRenderStates) {
+            final BlockPos pos = breaking.blockPos();
+            if (CoverManager.getCovers(level, pos).isEmpty()) {
+                continue;
+            }
+            final BlockStateModel model = createBreakingModel(level, pos, breaking.blockState());
+            poseStack.pushPose();
+            poseStack.translate(pos.getX() - cameraPos.x(), pos.getY() - cameraPos.y(), pos.getZ() - cameraPos.z());
+            collector.submitBreakingBlockModel(poseStack, model, 0, breaking.progress());
+            poseStack.popPose();
+        }
+    }
+
+    /**
+     * @return a model with everything that the game leaves out: the covers, the arms of a cable and the front of a device
+     */
+    private static BlockStateModel createBreakingModel(final BlockAndTintGetter level,
+                                                       final BlockPos pos,
+                                                       final BlockState state) {
+        final BlockStateModelSet models = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
+        final BlockStateModel model = models.get(state);
+        final ModelAccess access = CoverModels.getAccess();
+        final RandomSource random = RandomSource.createThreadLocalInstance(state.getSeed(pos));
+        final List<BakedQuad> quads = new ArrayList<>(access.getQuads(model, level, pos, state, random));
+        quads.removeAll(access.getQuads(model, BlockAndTintGetter.EMPTY, BlockPos.ZERO, state, random));
+        final QuadCollection.Builder builder = new QuadCollection.Builder();
+        quads.forEach(builder::addUnculledFace);
+        return new SingleVariant(new SimpleModelWrapper(builder.build(), true, models.getParticleMaterial(state)));
     }
 
     private static final class LevelNeighbors implements CoverGeometry.Neighbors {
