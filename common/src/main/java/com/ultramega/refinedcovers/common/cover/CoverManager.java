@@ -5,6 +5,7 @@ import com.ultramega.refinedcovers.common.registry.Tags;
 
 import com.refinedmods.refinedstorage.common.api.RefinedStorageApi;
 import com.refinedmods.refinedstorage.common.api.networking.CableAttachment;
+import com.refinedmods.refinedstorage.common.networking.CableConnections;
 import com.refinedmods.refinedstorage.common.support.AbstractCableLikeBlockEntity;
 import com.refinedmods.refinedstorage.common.support.AbstractDirectionalBlock;
 import com.refinedmods.refinedstorage.common.util.PlatformUtil;
@@ -85,9 +86,12 @@ public final class CoverManager {
      * Updates which connections the block and its neighbors show, but not the network.
      */
     static void refreshConnections(final ServerLevel level, final AbstractCableLikeBlockEntity<?> blockEntity) {
+        final CableConnections oldConnections = blockEntity.getConnections();
         blockEntity.updateConnections();
         blockEntity.getBlockState().updateNeighbourShapes(level, blockEntity.getBlockPos(), Block.UPDATE_ALL);
-        PlatformUtil.sendBlockUpdateToClient(level, blockEntity.getBlockPos());
+        if (!blockEntity.getConnections().equals(oldConnections)) {
+            PlatformUtil.sendBlockUpdateToClient(level, blockEntity.getBlockPos());
+        }
     }
 
     /**

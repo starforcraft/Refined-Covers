@@ -51,6 +51,10 @@ public final class CoverAttachment implements CableAttachment<Covers> {
         this.context.markChanged();
     }
 
+    public static boolean hasSavedCovers(final CompoundTag tag) {
+        return tag.getCompoundOrEmpty(TAG_ATTACHMENTS).contains(Covers.ID.toString());
+    }
+
     /**
      * Mirrors and rotates the covers in the saved data of a block entity.
      */

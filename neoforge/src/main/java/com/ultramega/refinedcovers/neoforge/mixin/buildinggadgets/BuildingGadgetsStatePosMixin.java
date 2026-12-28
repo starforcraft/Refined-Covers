@@ -21,7 +21,7 @@ public abstract class BuildingGadgetsStatePosMixin {
         index = 1
     )
     private static Object refinedcovers$rotateCovers(final Object data) {
-        if (!(data instanceof CompoundTag tag)) {
+        if (!(data instanceof CompoundTag tag) || !CoverAttachment.hasSavedCovers(tag)) {
             return data;
         }
         final CompoundTag rotatedTag = tag.copy();

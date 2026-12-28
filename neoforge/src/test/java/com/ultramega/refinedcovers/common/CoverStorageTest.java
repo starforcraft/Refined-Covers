@@ -113,6 +113,22 @@ public final class CoverStorageTest {
     }
 
     @MinecraftIntegrationTest
+    public static void shouldOnlyFindSavedCoversIfThereAreAny(final GameTestHelper helper) {
+        helper.setBlock(CENTER, cable());
+        final HolderLookup.Provider registries = helper.getLevel().registryAccess();
+        final AbstractCableLikeBlockEntity<?> blockEntity = getBlockEntity(helper, CENTER);
+        final CompoundTag tag = blockEntity.saveWithFullMetadata(registries);
+        helper.assertFalse(CoverAttachment.hasSavedCovers(tag), "Found covers without attachments");
+        final CompoundTag otherAttachments = new CompoundTag();
+        otherAttachments.put("missing:attachment", new CompoundTag());
+        tag.put(TAG_ATTACHMENTS, otherAttachments);
+        helper.assertFalse(CoverAttachment.hasSavedCovers(tag), "Found covers in the data of another attachment");
+        setCover(helper, CENTER, Direction.UP, SOLID);
+        helper.assertTrue(CoverAttachment.hasSavedCovers(blockEntity.saveWithFullMetadata(registries)), "Covers not found");
+        helper.succeed();
+    }
+
+    @MinecraftIntegrationTest
     public static void shouldNotSaveAnythingWithoutCovers(final GameTestHelper helper) {
         helper.setBlock(CENTER, cable());
         final HolderLookup.Provider registries = helper.getLevel().registryAccess();
