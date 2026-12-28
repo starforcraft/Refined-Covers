@@ -2,6 +2,7 @@ package com.ultramega.refinedcovers.common.item;
 
 import com.ultramega.refinedcovers.common.cover.Cover;
 import com.ultramega.refinedcovers.common.cover.CoverManager;
+import com.ultramega.refinedcovers.common.cover.CoverPlacement;
 import com.ultramega.refinedcovers.common.cover.CoverType;
 import com.ultramega.refinedcovers.common.registry.DataComponents;
 
@@ -14,7 +15,6 @@ import java.util.function.Consumer;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -71,38 +71,37 @@ public class CoverItem extends Item {
         return stack.getOrDefault(DataComponents.INSTANCE.getCoverBlock(), DEFAULT_BLOCK);
     }
 
-    @Override
-    public InteractionResult useOn(final UseOnContext context) {
-        final BlockPos pos = context.getClickedPos();
-        final Direction side = context.getClickedFace();
-        final InteractionResult result = this.place(context, pos, side);
-        if (result != InteractionResult.PASS) {
-            return result;
-        }
-        // The outside of a cable is hard to reach: also support clicking on the block that is next to it.
-        return this.place(context, pos.relative(side), side.getOpposite());
+    public Cover getCover(final ItemStack stack) {
+        return new Cover(getBlock(stack), this.type);
     }
 
-    private InteractionResult place(final UseOnContext context, final BlockPos pos, final Direction side) {
+    @Override
+    public InteractionResult useOn(final UseOnContext context) {
         final Level level = context.getLevel();
         final Player player = context.getPlayer();
         final ItemStack stack = context.getItemInHand();
-        final Cover cover = new Cover(getBlock(stack), this.type);
-        final AbstractCableLikeBlockEntity<?> blockEntity = CoverManager.getCoverable(level, pos);
-        if (blockEntity == null || !CoverManager.canPlace(blockEntity, side, cover)) {
+        final CoverPlacement placement = CoverPlacement.find(
+            level,
+            context.getClickedPos(),
+            context.getClickedFace(),
+            this.getCover(stack)
+        );
+        if (placement == null) {
             return InteractionResult.PASS;
         }
-        if (player != null && (!level.mayInteract(player, pos) || !player.mayUseItemAt(pos, side, stack))) {
+        if (player != null && !placement.isAllowed(player, stack)) {
             return InteractionResult.FAIL;
         }
+        final BlockPos pos = placement.pos();
         if (!level.isClientSide()) {
+            final AbstractCableLikeBlockEntity<?> blockEntity = placement.blockEntity();
             if (player instanceof ServerPlayer serverPlayer && !this.canBuild(blockEntity, serverPlayer, stack)) {
                 return InteractionResult.FAIL;
             }
-            CoverManager.setCover(blockEntity, side, cover);
+            CoverManager.setCover(blockEntity, placement.side(), placement.cover());
             level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, blockEntity.getBlockState()));
         }
-        this.playSound(level, player, pos, cover);
+        this.playSound(level, player, pos, placement.cover());
         stack.consume(1, player);
         return InteractionResult.SUCCESS;
     }

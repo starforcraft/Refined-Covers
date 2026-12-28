@@ -96,6 +96,16 @@ public final class CoverShapes {
     }
 
     /**
+     * @param state the state of the block that is covered
+     * @param side  the side that is covered
+     * @param cover the cover
+     * @return the size of the border around the hole, or 0 if the cover has no hole
+     */
+    public static int getHoleBorder(final BlockState state, final Direction side, final Cover cover) {
+        return cover.isSolid() ? 0 : getHoleBorder(state, side);
+    }
+
+    /**
      * Calculates how big the hole must be, so that the part of a device that touches the outside of the block fits.
      *
      * @param shape the shape of a device facing north
@@ -132,7 +142,7 @@ public final class CoverShapes {
             if (cover != null) {
                 result = Shapes.joinUnoptimized(
                     result,
-                    getPlate(side, cover.isSolid() ? 0 : getHoleBorder(state, side)),
+                    getPlate(side, getHoleBorder(state, side, cover)),
                     BooleanOp.OR
                 );
             }

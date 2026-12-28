@@ -4,6 +4,8 @@ import com.ultramega.refinedcovers.common.cover.Cover;
 import com.ultramega.refinedcovers.common.cover.CoverShapes;
 import com.ultramega.refinedcovers.common.cover.Covers;
 
+import java.util.function.ToIntFunction;
+
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -27,6 +29,7 @@ public record CoverGeometry(Direction side, int holeBorder, boolean outsideVisib
     private static final int OUTSIDE_INSET = 2;
     private static final int INSIDE_INSET = 4;
     private static final int EDGE_INSET = 8;
+    private static final int ALL_INSETS = OUTSIDE_INSET | INSIDE_INSET | EDGE_INSET;
     private static final int BITS_PER_EDGE = 4;
 
     /**
@@ -54,13 +57,43 @@ public record CoverGeometry(Direction side, int holeBorder, boolean outsideVisib
                                 final int holeBorder,
                                 final Covers covers,
                                 final Neighbors neighbors) {
+        return create(side, cover, holeBorder, neighbors, edge -> getEdgeFlags(side, cover, edge, covers, neighbors));
+    }
+
+    private static CoverGeometry create(final Direction side,
+                                        final Cover cover,
+                                        final int holeBorder,
+                                        final Neighbors neighbors,
+                                        final ToIntFunction<Direction> edgeFlags) {
         int edges = 0;
         for (int i = 0; i < EDGES; ++i) {
-            edges |= getEdgeFlags(side, cover, getEdge(side, i), covers, neighbors) << (i * BITS_PER_EDGE);
+            edges |= edgeFlags.applyAsInt(getEdge(side, i)) << (i * BITS_PER_EDGE);
         }
+        return new CoverGeometry(side, holeBorder, !isOutsideHidden(side, cover, neighbors), edges);
+    }
+
+    /**
+     * The covers that are already there were drawn without knowing about the new one, so all the corners belong to them.
+     *
+     * @param side       the side of the block that the cover would be placed on
+     * @param cover      the cover that isn't placed yet
+     * @param holeBorder the size of the border around the hole in pixels, or 0 if there is no hole
+     * @param covers     all the covers that the block already has
+     * @param neighbors  the blocks that are next to the block
+     * @return what has to be drawn
+     */
+    static CoverGeometry createPreview(final Direction side,
+                                       final Cover cover,
+                                       final int holeBorder,
+                                       final Covers covers,
+                                       final Neighbors neighbors) {
+        return create(side, cover, holeBorder, neighbors, edge ->
+            covers.has(edge) ? ALL_INSETS : getOuterEdgeFlags(side, cover, edge, neighbors));
+    }
+
+    private static boolean isOutsideHidden(final Direction side, final Cover cover, final Neighbors neighbors) {
         final Cover opposite = neighbors.getCovers(side).get(side.getOpposite());
-        final boolean outsideHidden = opposite != null && opposite.isSolid() && isHiddenBehind(cover, opposite) || isHiddenBehindBlock(cover, side, neighbors);
-        return new CoverGeometry(side, holeBorder, !outsideHidden, edges);
+        return opposite != null && opposite.isSolid() && isHiddenBehind(cover, opposite) || isHiddenBehindBlock(cover, side, neighbors);
     }
 
     private static int getEdgeFlags(final Direction side,
@@ -70,17 +103,24 @@ public record CoverGeometry(Direction side, int holeBorder, boolean outsideVisib
                                     final Neighbors neighbors) {
         final Cover adjacent = covers.get(edge);
         if (adjacent == null) {
-            return isEdgeHidden(side, cover, edge, neighbors) ? 0 : EDGE_VISIBLE;
+            return getOuterEdgeFlags(side, cover, edge, neighbors);
         }
         final boolean opaque = isOpaque(cover);
         final boolean adjacentOpaque = isOpaque(adjacent);
         if (opaque && !adjacentOpaque) {
-            return isEdgeHidden(side, cover, edge, neighbors) ? 0 : EDGE_VISIBLE;
+            return getOuterEdgeFlags(side, cover, edge, neighbors);
         }
         if (!opaque && adjacentOpaque) {
-            return OUTSIDE_INSET | INSIDE_INSET | EDGE_INSET;
+            return ALL_INSETS;
         }
         return INSIDE_INSET | (edge.ordinal() < side.ordinal() ? EDGE_INSET : 0);
+    }
+
+    private static int getOuterEdgeFlags(final Direction side,
+                                         final Cover cover,
+                                         final Direction edge,
+                                         final Neighbors neighbors) {
+        return isEdgeHidden(side, cover, edge, neighbors) ? 0 : EDGE_VISIBLE;
     }
 
     /**

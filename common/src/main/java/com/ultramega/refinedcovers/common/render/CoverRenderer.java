@@ -28,7 +28,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
 
 public final class CoverRenderer {
     private static final Direction[] SIDES = Direction.values();
@@ -56,7 +55,7 @@ public final class CoverRenderer {
             final CoverGeometry geometry = CoverGeometry.create(
                 side,
                 cover,
-                cover.isSolid() ? 0 : CoverShapes.getHoleBorder(state, side),
+                CoverShapes.getHoleBorder(state, side, cover),
                 covers,
                 neighbors
             );
@@ -103,33 +102,5 @@ public final class CoverRenderer {
         final QuadCollection.Builder builder = new QuadCollection.Builder();
         quads.forEach(builder::addUnculledFace);
         return new SingleVariant(new SimpleModelWrapper(builder.build(), true, models.getParticleMaterial(state)));
-    }
-
-    private static final class LevelNeighbors implements CoverGeometry.Neighbors {
-        private final BlockAndTintGetter level;
-        private final BlockPos pos;
-        // The covers of a neighbor can be needed multiple times, but only have to be looked up once
-        private final @Nullable Covers[] covers = new @Nullable Covers[SIDES.length];
-
-        private LevelNeighbors(final BlockAndTintGetter level, final BlockPos pos) {
-            this.level = level;
-            this.pos = pos;
-        }
-
-        @Override
-        public BlockState getState(final Direction side) {
-            return this.level.getBlockState(this.pos.relative(side));
-        }
-
-        @Override
-        public Covers getCovers(final Direction side) {
-            final Covers cached = this.covers[side.ordinal()];
-            if (cached != null) {
-                return cached;
-            }
-            final Covers result = CoverManager.getCovers(this.level, this.pos.relative(side));
-            this.covers[side.ordinal()] = result;
-            return result;
-        }
     }
 }

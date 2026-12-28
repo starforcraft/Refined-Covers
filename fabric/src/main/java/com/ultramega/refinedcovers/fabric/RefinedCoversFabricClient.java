@@ -3,6 +3,7 @@ package com.ultramega.refinedcovers.fabric;
 import com.ultramega.refinedcovers.common.registry.ContentIds;
 import com.ultramega.refinedcovers.common.render.CoverItemModel;
 import com.ultramega.refinedcovers.common.render.CoverModels;
+import com.ultramega.refinedcovers.common.render.CoverPreviewRenderer;
 import com.ultramega.refinedcovers.common.render.CoverRenderer;
 import com.ultramega.refinedcovers.fabric.render.CoverableBlockStateModel;
 import com.ultramega.refinedcovers.fabric.render.FabricModelAccess;
@@ -18,7 +19,9 @@ public final class RefinedCoversFabricClient implements ClientModInitializer {
         CoverModels.setAccess(new FabricModelAccess());
         ModelLoadingPlugin.register(CoverableBlockStateModel::wrapModels);
         ItemModels.ID_MAPPER.put(ContentIds.COVER, CoverItemModel.Unbaked.CODEC);
-        LevelRenderEvents.COLLECT_SUBMITS.register(context ->
-            CoverRenderer.submitBreakingAnimation(context.levelState(), context.submitNodeCollector(), context.poseStack()));
+        LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
+            CoverRenderer.submitBreakingAnimation(context.levelState(), context.submitNodeCollector(), context.poseStack());
+            CoverPreviewRenderer.submit(context.levelState(), context.submitNodeCollector(), context.poseStack());
+        });
     }
 }
